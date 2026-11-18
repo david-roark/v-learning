@@ -42,6 +42,10 @@ tauri-plugin-global-shortcut = "2.4.1"
 arboard = "3.7.0"
 
 
+# Keep debug symbols off for external dependencies to prevent multi-GB target/debug bloat
+[profile.dev.package."*"]
+debug = 0
+
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1
