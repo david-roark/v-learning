@@ -14,6 +14,7 @@
   import { notesApi } from "$lib/features/card-editor/api";
   import { playWordAudio } from "$lib/shared/audio";
   import Select from "$lib/shared/components/Select.svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import { toast } from "$lib/shared/toast.svelte";
   import type { DeckWithStats, DictPackInfo, DictionaryEntry } from "$lib/shared/types";
   import { dictionaryApi } from "../api";
@@ -161,17 +162,16 @@
 
 <div class="space-y-5">
   <div
-    class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4"
+    class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card"
   >
     <div class="flex items-center gap-3">
-      <div class="rounded-xl bg-indigo-500/15 p-2.5 text-indigo-400">
+      <div class="rounded-xl bg-primary-soft p-2.5 text-primary">
         <BookA class="h-5 w-5" />
       </div>
       <div>
-        <h2 class="text-sm font-semibold text-white">Từ điển Offline & Online</h2>
-        <p class="text-xs text-zinc-400">
-          Hiện có <strong class="text-zinc-200">{totalCount}</strong> từ trong SQLite local (tự động cache
-          khi tra online)
+        <h2 class="text-sm font-bold text-ink">{t("dictionary.title")}</h2>
+        <p class="text-xs text-muted">
+          {t("dictionary.subtitle", { count: totalCount })}
         </p>
       </div>
     </div>
@@ -181,48 +181,50 @@
         <Select
           options={decks.map((d) => ({ value: d.id, label: d.name }))}
           bind:value={selectedDeckId}
-          prefix="Lưu vào: "
+          prefix={t("reader.saveTo")}
           class="min-w-[180px]"
         />
       {/if}
       <button
         type="button"
         onclick={() => (showImport = !showImport)}
-        class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-subtle"
       >
         <Download class="h-3.5 w-3.5" />
-        Tải / Import từ điển
+        {t("dictionary.importToggle")}
       </button>
     </div>
   </div>
 
   {#if showImport}
     <div
-      class="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 text-xs text-zinc-300"
+      class="space-y-4 rounded-2xl border border-line bg-surface p-4 text-xs text-ink shadow-card"
     >
-      <div class="rounded-xl border border-indigo-500/30 bg-indigo-950/20 p-3.5">
+      <div class="rounded-xl border border-primary/25 bg-primary-soft/40 p-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <Database class="h-4 w-4 text-indigo-400" />
-            <span class="font-semibold text-white">Gói từ điển Offline hợp nhất (dict.db)</span>
+            <Database class="h-4 w-4 text-primary" />
+            <span class="font-bold text-ink">{t("dictionary.packTitle")}</span>
             {#if packInfo?.installed}
-              <span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">
-                Đã cài ({packInfo.profile ?? "custom"})
+              <span class="rounded bg-teal-soft px-1.5 py-0.5 text-[10px] font-semibold text-teal">
+                {t("dictionary.packInstalled", { profile: packInfo.profile ?? "custom" })}
               </span>
             {:else}
-              <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">
-                Chưa cài
+              <span class="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">
+                {t("dictionary.packNotInstalled")}
               </span>
             {/if}
           </div>
           <div class="flex items-center gap-2">
             <label
-              class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 {installingDbPack
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover {installingDbPack
                 ? 'pointer-events-none opacity-50'
                 : ''}"
             >
               <Upload class="h-3.5 w-3.5" />
-              {installingDbPack ? `Đang cài (${installProgress}%)...` : "Cài từ file .db"}
+              {installingDbPack
+                ? t("dictionary.packInstalling", { pct: installProgress })
+                : t("dictionary.packInstallBtn")}
               <input
                 type="file"
                 accept=".db,.sqlite,.sqlite3"
@@ -236,44 +238,38 @@
                 type="button"
                 disabled={installingDbPack}
                 onclick={handleRemoveDbPack}
-                class="inline-flex items-center gap-1 rounded-lg border border-red-800/60 px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-950/40 disabled:opacity-50"
+                class="inline-flex items-center gap-1 rounded-lg border border-coral/30 bg-coral-soft px-2.5 py-1.5 text-xs font-semibold text-coral hover:opacity-90 disabled:opacity-50"
               >
                 <Trash2 class="h-3.5 w-3.5" />
-                Gỡ
+                {t("dictionary.packRemove")}
               </button>
             {/if}
           </div>
         </div>
         {#if packInfo?.installed}
-          <p class="mt-2 text-[11px] text-zinc-300">
-            {packInfo.wordCount.toLocaleString()} từ gốc · {packInfo.senseCount.toLocaleString()}
-            nghĩa · {packInfo.formCount.toLocaleString()} biến thể hình thái
+          <p class="mt-2 text-[11px] text-ink">
+            {t("dictionary.packStats", {
+              words: packInfo.wordCount.toLocaleString(),
+              senses: packInfo.senseCount.toLocaleString(),
+              forms: packInfo.formCount.toLocaleString(),
+            })}
           </p>
           {#if packInfo.attribution}
-            <p class="mt-1 text-[10px] text-zinc-400">{packInfo.attribution}</p>
+            <p class="mt-1 text-[10px] text-muted">{packInfo.attribution}</p>
           {/if}
         {:else}
-          <p class="mt-1.5 text-[11px] text-zinc-400">
-            Chọn file <code class="text-indigo-300">dict-modern.db</code> hoặc
-            <code class="text-indigo-300">dict-full.db</code> được build từ
-            <code class="text-zinc-300">scripts/dict-builder/</code> (hỗ trợ tra biến thể từ & tìm kiếm
-            FTS5 độc lập).
-          </p>
+          <p class="mt-1.5 text-[11px] text-muted">{t("dictionary.packHint")}</p>
         {/if}
       </div>
 
-      <div class="border-t border-zinc-800 pt-3">
-        <p class="font-medium text-white">Hoặc Import file thủ công (.tsv / .txt)</p>
-        <p class="mt-1 text-zinc-400">
-          Định dạng mỗi dòng: <code class="rounded bg-zinc-950 px-1.5 py-0.5 text-indigo-300"
-            >word[TAB]ipa[TAB]pos[TAB]meaning_vi[TAB]example</code
-          >
-        </p>
+      <div class="border-t border-line-subtle pt-3">
+        <p class="font-bold text-ink">{t("dictionary.tsvTitle")}</p>
+        <p class="mt-1 font-mono text-[11px] text-muted">{t("dictionary.tsvFormat")}</p>
         <label
-          class="mt-2.5 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-700 px-3.5 py-2 font-medium text-zinc-200 hover:bg-zinc-800"
+          class="mt-2.5 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-subtle px-3.5 py-2 font-semibold text-ink hover:border-primary/40"
         >
           <Upload class="h-3.5 w-3.5" />
-          Chọn file .tsv / .txt
+          {t("dictionary.tsvChoose")}
           <input type="file" accept=".tsv,.txt" onchange={handleFileUpload} class="hidden" />
         </label>
       </div>
@@ -282,59 +278,59 @@
 
   <form onsubmit={handleOnlineLookup} class="flex gap-2">
     <div class="relative flex-1">
-      <Search class="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+      <Search class="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />
       <input
         type="text"
         bind:value={query}
         oninput={loadList}
-        placeholder="Tìm trong từ điển local hoặc nhấn Enter để tra Online..."
-        class="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 pr-4 pl-10 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
+        placeholder={t("dictionary.searchPlaceholder")}
+        class="w-full rounded-xl border border-line bg-surface py-2.5 pr-4 pl-10 text-sm text-ink placeholder-subtle-ink shadow-xs focus:border-primary focus:outline-none"
       />
     </div>
     <button
       type="submit"
       disabled={loading || !query.trim()}
-      class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-40"
+      class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-40"
     >
       <Globe class="h-3.5 w-3.5" />
-      Tra Online
+      {t("dictionary.lookupOnline")}
     </button>
   </form>
 
   <div class="space-y-2.5">
     {#each entries as entry (entry.id)}
       <div
-        class="flex items-start justify-between gap-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-4"
+        class="flex items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card"
       >
         <div class="min-w-0 flex-1 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-base font-bold text-white">{entry.word}</span>
+            <span class="text-base font-extrabold text-ink">{entry.word}</span>
             {#if entry.matchedForm}
-              <span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-300">
+              <span class="rounded bg-amber-soft px-1.5 py-0.5 text-[11px] font-semibold text-amber">
                 ← {entry.matchedForm}
               </span>
             {/if}
             {#if entry.ipaUs}
-              <span class="font-mono text-xs text-indigo-400">US {entry.ipaUs}</span>
+              <span class="font-mono text-xs text-primary">US {entry.ipaUs}</span>
             {/if}
             {#if entry.ipaUk && entry.ipaUk !== entry.ipaUs}
-              <span class="font-mono text-xs text-sky-400">UK {entry.ipaUk}</span>
+              <span class="font-mono text-xs text-sky">UK {entry.ipaUk}</span>
             {:else if !entry.ipaUs && entry.ipa}
-              <span class="font-mono text-xs text-indigo-400">{entry.ipa}</span>
+              <span class="font-mono text-xs text-primary">{entry.ipa}</span>
             {/if}
             {#if entry.variants.length > 0}
-              <span class="text-[11px] text-zinc-400">
-                (biến thể: {entry.variants.join(", ")})
+              <span class="text-[11px] text-muted">
+                ({t("dictionary.variants", { list: entry.variants.join(", ") })})
               </span>
             {/if}
             {#if entry.sources.length > 0}
               {#each entry.sources as src, sIdx (sIdx)}
-                <span class="rounded bg-zinc-800/80 px-1.5 py-0.5 text-[10px] text-zinc-400">
+                <span class="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">
                   {src}
                 </span>
               {/each}
             {:else}
-              <span class="rounded bg-zinc-800/70 px-1.5 py-0.5 text-[10px] text-zinc-500">
+              <span class="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">
                 {entry.source}
               </span>
             {/if}
@@ -343,49 +339,49 @@
           {#if entry.senses.length > 0}
             <div class="space-y-2 pt-0.5">
               {#each entry.senses as sense, senseIdx (senseIdx)}
-                <div class="space-y-1 border-l-2 border-zinc-800 pl-3">
+                <div class="space-y-1 border-l-2 border-line pl-3">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span
-                      class="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300"
+                      class="rounded bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary"
                     >
                       {sense.pos}
                     </span>
                     {#each sense.tags as tag, tagIdx (tagIdx)}
-                      <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">
+                      <span class="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">
                         {tag}
                       </span>
                     {/each}
                   </div>
                   {#if sense.definitionVi}
-                    <p class="text-sm text-emerald-400">{sense.definitionVi}</p>
+                    <p class="text-sm font-semibold text-teal">{sense.definitionVi}</p>
                   {/if}
                   {#if sense.definitionEn}
-                    <p class="text-xs text-zinc-300">{sense.definitionEn}</p>
+                    <p class="text-xs text-ink">{sense.definitionEn}</p>
                   {/if}
                   {#each sense.examples as ex, exIdx (exIdx)}
-                    <p class="text-xs text-zinc-400 italic">"{ex}"</p>
+                    <p class="text-xs text-muted italic">"{ex}"</p>
                   {/each}
                   {#if sense.synonyms.length > 0 || sense.antonyms.length > 0}
                     <div class="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
                       {#if sense.synonyms.length > 0}
-                        <span class="text-zinc-500">Đồng nghĩa:</span>
+                        <span class="text-muted">{t("dictionary.synonyms")}</span>
                         {#each sense.synonyms as syn, synIdx (synIdx)}
                           <button
                             type="button"
                             onclick={() => handleQuickSearch(syn)}
-                            class="rounded bg-zinc-800/80 px-1.5 py-0.5 text-indigo-300 hover:bg-indigo-500/20"
+                            class="rounded bg-primary-soft px-1.5 py-0.5 font-medium text-primary hover:opacity-80"
                           >
                             {syn}
                           </button>
                         {/each}
                       {/if}
                       {#if sense.antonyms.length > 0}
-                        <span class="ml-1 text-zinc-500">Trái nghĩa:</span>
+                        <span class="ml-1 text-muted">{t("dictionary.antonyms")}</span>
                         {#each sense.antonyms as ant, antIdx (antIdx)}
                           <button
                             type="button"
                             onclick={() => handleQuickSearch(ant)}
-                            class="rounded bg-zinc-800/80 px-1.5 py-0.5 text-rose-300 hover:bg-rose-500/20"
+                            class="rounded bg-coral-soft px-1.5 py-0.5 font-medium text-coral hover:opacity-80"
                           >
                             {ant}
                           </button>
@@ -397,12 +393,12 @@
               {/each}
             </div>
           {:else}
-            <p class="text-sm text-emerald-400">{entry.meaningVi ?? entry.meaningEn ?? "—"}</p>
+            <p class="text-sm font-semibold text-teal">{entry.meaningVi ?? entry.meaningEn ?? "—"}</p>
             {#if entry.meaningVi && entry.meaningEn}
-              <p class="text-xs text-zinc-400">{entry.meaningEn}</p>
+              <p class="text-xs text-muted">{entry.meaningEn}</p>
             {/if}
             {#if entry.exampleSentence}
-              <p class="text-xs text-zinc-400 italic">"{entry.exampleSentence}"</p>
+              <p class="text-xs text-muted italic">"{entry.exampleSentence}"</p>
             {/if}
           {/if}
         </div>
@@ -411,24 +407,24 @@
           <button
             type="button"
             onclick={() => playWordAudio(entry.word)}
-            title="Phát âm"
-            class="rounded-xl border border-zinc-700 p-2 text-zinc-300 hover:border-indigo-500 hover:text-indigo-300"
+            title={t("study.speakWord")}
+            class="rounded-full bg-primary-soft p-2 text-primary hover:bg-primary hover:text-primary-fg"
           >
             <Volume2 class="h-4 w-4" />
           </button>
           <button
             type="button"
             onclick={() => handleSaveCard(entry)}
-            class="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-indigo-600 hover:text-white"
+            class="inline-flex items-center gap-1 rounded-xl border border-line bg-subtle px-3 py-2 text-xs font-semibold text-ink hover:bg-primary hover:text-primary-fg"
           >
             <Plus class="h-3.5 w-3.5" />
-            Lưu thẻ
+            {t("dictionary.saveToDeck")}
           </button>
         </div>
       </div>
     {:else}
-      <p class="py-10 text-center text-sm text-zinc-500">
-        Không tìm thấy từ trong local. Nhấn <strong>Tra Online</strong> để tải và lưu vào máy.
+      <p class="py-10 text-center text-sm text-muted">
+        {t("dictionary.empty")}
       </p>
     {/each}
   </div>

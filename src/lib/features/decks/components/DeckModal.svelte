@@ -1,5 +1,7 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
+  import { appearance } from "$lib/features/appearance/appearance.svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import { toast } from "$lib/shared/toast.svelte";
   import { decksApi } from "../api";
 
@@ -13,14 +15,21 @@
 
   let name = $state("");
   let description = $state("");
-  let newCardsPerDay = $state(20);
-  let desiredRetention = $state(90);
+  let newCardsPerDay = $state(appearance.defaultNewCardsPerDay);
+  let desiredRetention = $state(appearance.defaultDesiredRetention);
   let saving = $state(false);
+
+  $effect(() => {
+    if (open) {
+      newCardsPerDay = appearance.defaultNewCardsPerDay;
+      desiredRetention = appearance.defaultDesiredRetention;
+    }
+  });
 
   async function handleSubmit(e: Event) {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error("Vui lòng nhập tên bộ thẻ.");
+      toast.error(t("import.needDeckName"));
       return;
     }
 
@@ -34,7 +43,7 @@
       });
       name = "";
       description = "";
-      toast.success("Đã tạo bộ thẻ mới!");
+      toast.success(t("decks.createBtn"));
       onCreated();
       onClose();
     } catch (err) {
@@ -46,14 +55,24 @@
 </script>
 
 {#if open}
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
-    <div class="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+    role="presentation"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) onClose();
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      class="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-popover"
+    >
       <div class="mb-5 flex items-center justify-between">
-        <h2 class="text-lg font-semibold text-zinc-100">Tạo bộ thẻ mới</h2>
+        <h2 class="text-lg font-bold text-ink">{t("decks.createTitle")}</h2>
         <button
           type="button"
           onclick={onClose}
-          class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+          class="rounded-lg p-1.5 text-muted hover:bg-subtle hover:text-ink"
         >
           <X class="h-4 w-4" />
         </button>
@@ -61,35 +80,35 @@
 
       <form onsubmit={handleSubmit} class="space-y-4">
         <div>
-          <label class="mb-1.5 block text-sm font-medium text-zinc-300" for="deck-name">
-            Tên bộ thẻ
+          <label class="mb-1.5 block text-xs font-semibold text-ink" for="deck-name">
+            {t("decks.nameLabel")}
           </label>
           <input
             id="deck-name"
             type="text"
             bind:value={name}
-            placeholder="Ví dụ: IELTS Core Vocabulary"
-            class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
+            placeholder={t("decks.namePlaceholder")}
+            class="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder-subtle-ink focus:border-primary focus:bg-surface focus:outline-none"
           />
         </div>
 
         <div>
-          <label class="mb-1.5 block text-sm font-medium text-zinc-300" for="deck-desc">
-            Mô tả (tuỳ chọn)
+          <label class="mb-1.5 block text-xs font-semibold text-ink" for="deck-desc">
+            {t("decks.descLabel")}
           </label>
           <input
             id="deck-desc"
             type="text"
             bind:value={description}
-            placeholder="Từ vựng học thuật, collocations..."
-            class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
+            placeholder={t("decks.descPlaceholder")}
+            class="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder-subtle-ink focus:border-primary focus:bg-surface focus:outline-none"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-zinc-400" for="deck-new-limit">
-              Thẻ mới / ngày
+            <label class="mb-1.5 block text-xs font-semibold text-muted" for="deck-new-limit">
+              {t("decks.newPerDay")}
             </label>
             <input
               id="deck-new-limit"
@@ -97,12 +116,12 @@
               min="1"
               max="500"
               bind:value={newCardsPerDay}
-              class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              class="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
             />
           </div>
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-zinc-400" for="deck-retention">
-              Mục tiêu nhớ (%)
+            <label class="mb-1.5 block text-xs font-semibold text-muted" for="deck-retention">
+              {t("decks.desiredRetention")} (%)
             </label>
             <input
               id="deck-retention"
@@ -110,7 +129,7 @@
               min="70"
               max="99"
               bind:value={desiredRetention}
-              class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              class="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
             />
           </div>
         </div>
@@ -119,16 +138,16 @@
           <button
             type="button"
             onclick={onClose}
-            class="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+            class="rounded-xl border border-line bg-surface px-4 py-2 text-xs font-semibold text-muted hover:bg-subtle hover:text-ink"
           >
-            Huỷ
+            {t("common.cancel")}
           </button>
           <button
             type="submit"
             disabled={saving}
-            class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+            class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
           >
-            {saving ? "Đang tạo..." : "Tạo bộ thẻ"}
+            {saving ? t("decks.creating") : t("decks.createBtn")}
           </button>
         </div>
       </form>

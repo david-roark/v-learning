@@ -10,6 +10,7 @@
   } from "@lucide/svelte";
   import { notesApi } from "$lib/features/card-editor/api";
   import Select from "$lib/shared/components/Select.svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import type { DeckWithStats, Note } from "$lib/shared/types";
   import ClozeGame from "./ClozeGame.svelte";
   import { buildClozeQuestion, loadBestScores, type GameModeId } from "./gameEngine";
@@ -30,9 +31,9 @@
   let bestScores = $state<Record<string, number>>(loadBestScores());
 
   const deckOptions = $derived([
-    { value: "__ALL__", label: "Tất cả bộ thẻ" },
-    { value: "__RECENT__", label: "20 từ mới thêm gần đây" },
-    ...decks.map((d) => ({ value: d.id, label: `${d.name} (${d.totalCards} thẻ)` })),
+    { value: "__ALL__", label: t("common.allDecks") },
+    { value: "__RECENT__", label: t("games.recent20") },
+    ...decks.map((d) => ({ value: d.id, label: `${d.name} (${d.totalCards})` })),
   ]);
 
   const validNotes = $derived(notes.filter((n) => n.word.trim() && n.meaning.trim()));
@@ -87,13 +88,13 @@
       <button
         type="button"
         onclick={() => (activeMode = null)}
-        class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-xs hover:bg-subtle"
       >
         <ArrowLeft class="h-3.5 w-3.5" />
-        Chọn mini-game khác
+        {t("games.chooseOther")}
       </button>
-      <span class="text-xs text-zinc-400">
-        Nguồn: <strong class="text-zinc-200">{validNotes.length}</strong> từ
+      <span class="text-xs text-muted">
+        {t("games.sourceCount", { count: validNotes.length })}
       </span>
     </div>
 
@@ -108,17 +109,15 @@
     {/if}
   {:else}
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card"
     >
       <div class="flex items-center gap-3">
-        <div class="rounded-xl bg-indigo-500/15 p-2.5 text-indigo-400">
+        <div class="rounded-xl bg-primary-soft p-2.5 text-primary">
           <Gamepad2 class="h-5 w-5" />
         </div>
         <div>
-          <h2 class="text-sm font-semibold text-white">Mini-game ôn từ vựng</h2>
-          <p class="text-xs text-zinc-400">
-            Luyện phản xạ nhanh từ bộ thẻ của bạn (không làm thay đổi lịch ôn FSRS).
-          </p>
+          <h2 class="text-sm font-bold text-ink">{t("games.title")}</h2>
+          <p class="text-xs text-muted">{t("games.subtitle")}</p>
         </div>
       </div>
 
@@ -128,33 +127,30 @@
     </div>
 
     {#if loadingNotes}
-      <p class="py-10 text-center text-xs text-zinc-400">Đang tải từ vựng...</p>
+      <p class="py-10 text-center text-xs text-muted">{t("games.loadingWords")}</p>
     {:else if validNotes.length < 4}
       <div
-        class="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 py-12 text-center text-xs text-zinc-400"
+        class="rounded-2xl border border-dashed border-line bg-surface py-12 text-center text-xs text-muted shadow-card"
       >
-        Cần tối thiểu <strong>4 từ vựng</strong> trong nguồn đã chọn để bắt đầu chơi (hiện có {validNotes.length}
-        từ).
+        {t("games.needMinWords", { count: validNotes.length })}
       </div>
     {:else}
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <button
           type="button"
           onclick={() => (activeMode = "match")}
-          class="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 text-left transition hover:border-indigo-500/60 hover:bg-zinc-900"
+          class="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 text-left shadow-card transition hover:border-primary/50 hover:shadow-elevated"
         >
           <div>
-            <div class="mb-3 inline-flex rounded-xl bg-emerald-500/15 p-2.5 text-emerald-400">
+            <div class="mb-3 inline-flex rounded-xl bg-teal-soft p-2.5 text-teal">
               <Puzzle class="h-5 w-5" />
             </div>
-            <h3 class="text-sm font-semibold text-white">Nối cặp (Match Pairs)</h3>
-            <p class="mt-1 text-xs text-zinc-400">
-              Nối nhanh từ tiếng Anh với nghĩa tiếng Việt tương ứng.
-            </p>
+            <h3 class="text-sm font-bold text-ink">{t("games.matchTitle")}</h3>
+            <p class="mt-1 text-xs text-muted">{t("games.matchDesc")}</p>
           </div>
-          <p class="mt-4 text-[11px] text-zinc-400">
-            Kỷ lục:
-            <strong class="text-amber-300">
+          <p class="mt-4 text-[11px] text-muted">
+            {t("games.bestRecord")}
+            <strong class="text-amber">
               {bestScores.match !== undefined ? `${(bestScores.match / 1000).toFixed(1)}s` : "—"}
             </strong>
           </p>
@@ -163,21 +159,19 @@
         <button
           type="button"
           onclick={() => (activeMode = "quiz")}
-          class="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 text-left transition hover:border-indigo-500/60 hover:bg-zinc-900"
+          class="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 text-left shadow-card transition hover:border-primary/50 hover:shadow-elevated"
         >
           <div>
-            <div class="mb-3 inline-flex rounded-xl bg-amber-500/15 p-2.5 text-amber-400">
+            <div class="mb-3 inline-flex rounded-xl bg-amber-soft p-2.5 text-amber">
               <Zap class="h-5 w-5" />
             </div>
-            <h3 class="text-sm font-semibold text-white">Trắc nghiệm 45s</h3>
-            <p class="mt-1 text-xs text-zinc-400">
-              Chọn nhanh nghĩa đúng (Anh ↔ Việt) trong 45 giây, combo x4 điểm!
-            </p>
+            <h3 class="text-sm font-bold text-ink">{t("games.quizTitle")}</h3>
+            <p class="mt-1 text-xs text-muted">{t("games.quizDesc")}</p>
           </div>
-          <p class="mt-4 text-[11px] text-zinc-400">
-            Kỷ lục:
-            <strong class="text-amber-300">
-              {bestScores.quiz !== undefined ? `${bestScores.quiz} điểm` : "—"}
+          <p class="mt-4 text-[11px] text-muted">
+            {t("games.bestRecord")}
+            <strong class="text-amber">
+              {bestScores.quiz !== undefined ? t("games.scorePoints", { score: bestScores.quiz }) : "—"}
             </strong>
           </p>
         </button>
@@ -185,21 +179,19 @@
         <button
           type="button"
           onclick={() => (activeMode = "audio")}
-          class="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 text-left transition hover:border-indigo-500/60 hover:bg-zinc-900"
+          class="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 text-left shadow-card transition hover:border-primary/50 hover:shadow-elevated"
         >
           <div>
-            <div class="mb-3 inline-flex rounded-xl bg-sky-500/15 p-2.5 text-sky-400">
+            <div class="mb-3 inline-flex rounded-xl bg-sky-soft p-2.5 text-sky">
               <Headphones class="h-5 w-5" />
             </div>
-            <h3 class="text-sm font-semibold text-white">Nghe & Bắt từ</h3>
-            <p class="mt-1 text-xs text-zinc-400">
-              Nghe phát âm và chọn mặt chữ đúng trong 45 giây.
-            </p>
+            <h3 class="text-sm font-bold text-ink">{t("games.audioTitle")}</h3>
+            <p class="mt-1 text-xs text-muted">{t("games.audioDesc")}</p>
           </div>
-          <p class="mt-4 text-[11px] text-zinc-400">
-            Kỷ lục:
-            <strong class="text-amber-300">
-              {bestScores.audio !== undefined ? `${bestScores.audio} điểm` : "—"}
+          <p class="mt-4 text-[11px] text-muted">
+            {t("games.bestRecord")}
+            <strong class="text-amber">
+              {bestScores.audio !== undefined ? t("games.scorePoints", { score: bestScores.audio }) : "—"}
             </strong>
           </p>
         </button>
@@ -208,21 +200,21 @@
           type="button"
           disabled={clozeEligible.length === 0}
           onclick={() => (activeMode = "cloze")}
-          class="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 text-left transition hover:border-indigo-500/60 hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-45"
+          class="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 text-left shadow-card transition hover:border-primary/50 hover:shadow-elevated disabled:cursor-not-allowed disabled:opacity-45"
         >
           <div>
-            <div class="mb-3 inline-flex rounded-xl bg-violet-500/15 p-2.5 text-violet-400">
+            <div class="mb-3 inline-flex rounded-xl bg-violet-soft p-2.5 text-violet">
               <BookOpenCheck class="h-5 w-5" />
             </div>
-            <h3 class="text-sm font-semibold text-white">Điền từ vào câu</h3>
-            <p class="mt-1 text-xs text-zinc-400">
-              Đọc câu ngữ cảnh và chọn từ phù hợp vào chỗ trống ({clozeEligible.length} câu sẵn sàng).
+            <h3 class="text-sm font-bold text-ink">{t("games.clozeTitle")}</h3>
+            <p class="mt-1 text-xs text-muted">
+              {t("games.clozeDesc", { count: clozeEligible.length })}
             </p>
           </div>
-          <p class="mt-4 text-[11px] text-zinc-400">
-            Kỷ lục:
-            <strong class="text-amber-300">
-              {bestScores.cloze !== undefined ? `${bestScores.cloze} điểm` : "—"}
+          <p class="mt-4 text-[11px] text-muted">
+            {t("games.bestRecord")}
+            <strong class="text-amber">
+              {bestScores.cloze !== undefined ? t("games.scorePoints", { score: bestScores.cloze }) : "—"}
             </strong>
           </p>
         </button>
@@ -231,21 +223,21 @@
           type="button"
           disabled={scrambleEligible.length === 0}
           onclick={() => (activeMode = "scramble")}
-          class="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 text-left transition hover:border-indigo-500/60 hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-45"
+          class="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 text-left shadow-card transition hover:border-primary/50 hover:shadow-elevated disabled:cursor-not-allowed disabled:opacity-45"
         >
           <div>
-            <div class="mb-3 inline-flex rounded-xl bg-rose-500/15 p-2.5 text-rose-400">
+            <div class="mb-3 inline-flex rounded-xl bg-coral-soft p-2.5 text-coral">
               <Sparkles class="h-5 w-5" />
             </div>
-            <h3 class="text-sm font-semibold text-white">Xếp chữ chính tả</h3>
-            <p class="mt-1 text-xs text-zinc-400">
-              Ghép lại các chữ cái bị xáo trộn để luyện chính tả ({scrambleEligible.length} từ đơn).
+            <h3 class="text-sm font-bold text-ink">{t("games.scrambleTitle")}</h3>
+            <p class="mt-1 text-xs text-muted">
+              {t("games.scrambleDesc", { count: scrambleEligible.length })}
             </p>
           </div>
-          <p class="mt-4 text-[11px] text-zinc-400">
-            Kỷ lục:
-            <strong class="text-amber-300">
-              {bestScores.scramble !== undefined ? `${bestScores.scramble} điểm` : "—"}
+          <p class="mt-4 text-[11px] text-muted">
+            {t("games.bestRecord")}
+            <strong class="text-amber">
+              {bestScores.scramble !== undefined ? t("games.scorePoints", { score: bestScores.scramble }) : "—"}
             </strong>
           </p>
         </button>

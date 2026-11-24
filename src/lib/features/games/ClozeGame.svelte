@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { Flame, RotateCcw, Trophy, Volume2 } from "@lucide/svelte";
+  import { Eye, EyeOff, Flame, RotateCcw, Trophy, Volume2 } from "@lucide/svelte";
   import { onDestroy, onMount } from "svelte";
-  import { playWordAudio } from "$lib/shared/audio";
+  import { playWordAudio, speakWithTts } from "$lib/shared/audio";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import type { Note } from "$lib/shared/types";
   import {
     buildClozeQuestion,
@@ -24,6 +25,7 @@
   let combo = $state(0);
   let correctCount = $state(0);
   let pickedId = $state<string | null>(null);
+  let showMeaningHint = $state(false);
   let mistakes = $state<Note[]>([]);
   let finished = $state(false);
   let bestScore = $state<number | null>(null);
@@ -48,6 +50,7 @@
     combo = 0;
     correctCount = 0;
     pickedId = null;
+    showMeaningHint = false;
     mistakes = [];
     finished = built.length === 0;
   }
@@ -78,6 +81,7 @@
       } else {
         currentIndex += 1;
         pickedId = null;
+        showMeaningHint = false;
       }
     }, 550);
   }
@@ -102,18 +106,18 @@
 
 <div class="space-y-4">
   <div
-    class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-xs"
+    class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-xs shadow-card"
   >
     <div class="flex items-center gap-4">
-      <span class="font-mono text-sm font-bold text-indigo-300">
+      <span class="font-mono text-sm font-bold text-primary">
         {Math.min(currentIndex + 1, questions.length)}/{questions.length}
       </span>
-      <span class="text-zinc-400">
-        Điểm: <strong class="text-white">{score}</strong>
+      <span class="text-muted">
+        {t("games.scoreLabel")} <strong class="text-ink">{score}</strong>
       </span>
       {#if combo >= 2}
         <span
-          class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300"
+          class="inline-flex items-center gap-1 rounded-full bg-amber-soft px-2 py-0.5 font-bold text-amber"
         >
           <Flame class="h-3.5 w-3.5" />
           x{Math.min(3, combo)}
@@ -123,41 +127,42 @@
     <button
       type="button"
       onclick={() => startRound()}
-      class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
+      class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-subtle px-3 py-1.5 text-xs font-semibold text-ink hover:border-primary/40"
     >
       <RotateCcw class="h-3.5 w-3.5" />
-      Vòng mới
+      {t("games.newRound")}
     </button>
   </div>
 
   {#if finished}
-    <div class="space-y-4 rounded-2xl border border-indigo-500/30 bg-indigo-500/5 p-6 text-center">
-      <Trophy class="mx-auto h-10 w-10 text-amber-400" />
+    <div class="space-y-4 rounded-2xl border border-primary/25 bg-primary-soft/40 p-6 text-center shadow-card">
+      <Trophy class="mx-auto h-10 w-10 text-amber" />
       <div>
-        <h3 class="text-xl font-bold text-white">{score} điểm</h3>
-        <p class="mt-1 text-xs text-zinc-400">
-          Đúng {correctCount}/{questions.length} câu
+        <h3 class="text-xl font-extrabold text-ink">{t("games.scorePoints", { score })}</h3>
+        <p class="mt-1 text-xs text-muted">
+          {t("games.correctOf", { correct: correctCount, total: questions.length })}
           {#if bestScore !== null}
-            · Kỷ lục: <strong class="text-amber-300">{bestScore} điểm</strong>
+            · {t("games.bestRecord")}
+            <strong class="text-amber">{t("games.scorePoints", { score: bestScore })}</strong>
           {/if}
         </p>
       </div>
 
       {#if mistakes.length > 0}
         <div class="mx-auto max-w-md space-y-1.5 text-left">
-          <p class="text-xs font-semibold text-zinc-300">Từ cần ôn lại:</p>
+          <p class="text-xs font-bold text-ink">{t("games.mistakesTitle")}</p>
           {#each mistakes as m (m.id)}
             <div
-              class="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-xs"
+              class="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 text-xs"
             >
               <div>
-                <span class="font-semibold text-white">{m.word}</span>
-                <span class="ml-2 text-emerald-400">{m.meaning}</span>
+                <span class="font-bold text-ink">{m.word}</span>
+                <span class="ml-2 font-medium text-teal">{m.meaning}</span>
               </div>
               <button
                 type="button"
                 onclick={() => playWordAudio(m.word)}
-                class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-indigo-300"
+                class="rounded-lg p-1 text-muted hover:bg-subtle hover:text-primary"
               >
                 <Volume2 class="h-3.5 w-3.5" />
               </button>
@@ -171,27 +176,56 @@
           <button
             type="button"
             onclick={() => startRound(mistakes)}
-            class="rounded-xl border border-amber-500/50 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
+            class="rounded-xl border border-amber/30 bg-amber-soft px-4 py-2.5 text-xs font-semibold text-amber hover:opacity-90"
           >
-            Ôn ngay {mistakes.length} từ vừa sai
+            {t("games.reviewMistakes", { count: mistakes.length })}
           </button>
         {/if}
         <button
           type="button"
           onclick={() => startRound()}
-          class="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500"
+          class="rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover"
         >
-          Chơi vòng mới
+          {t("games.nextRound")}
         </button>
       </div>
     </div>
   {:else if currentQuestion}
-    <div class="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 text-center">
-      <p class="text-xs text-zinc-400">Chọn từ phù hợp điền vào chỗ trống (phím 1–4)</p>
-      <p class="text-lg leading-relaxed font-medium text-white">
+    <div class="space-y-3 rounded-2xl border border-line bg-surface p-6 text-center shadow-card">
+      <p class="text-xs text-muted">{t("games.clozePrompt")}</p>
+      <p class="text-lg leading-relaxed font-semibold text-ink">
         {currentQuestion.maskedSentence}
       </p>
-      <p class="text-xs text-emerald-400">Gợi ý: {currentQuestion.note.meaning}</p>
+
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        {#if currentQuestion.note.exampleSentence}
+          <button
+            type="button"
+            onclick={() => speakWithTts(currentQuestion!.note.exampleSentence ?? "")}
+            class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-subtle px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-soft"
+          >
+            <Volume2 class="h-3.5 w-3.5" />
+            {t("games.listenSentence")}
+          </button>
+        {/if}
+        <button
+          type="button"
+          onclick={() => (showMeaningHint = !showMeaningHint)}
+          class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-subtle px-3 py-1.5 text-xs font-semibold text-ink hover:border-primary/40"
+        >
+          {#if showMeaningHint}
+            <EyeOff class="h-3.5 w-3.5" />
+            {t("games.hideHint")}
+          {:else}
+            <Eye class="h-3.5 w-3.5" />
+            {t("games.showHint")}
+          {/if}
+        </button>
+      </div>
+
+      {#if showMeaningHint || pickedId !== null}
+        <p class="text-xs font-semibold text-teal">{currentQuestion.note.meaning}</p>
+      {/if}
     </div>
 
     <div class="grid gap-2.5 sm:grid-cols-2">
@@ -202,15 +236,15 @@
           type="button"
           disabled={showResult}
           onclick={() => chooseOption(opt)}
-          class="flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition {showResult
+          class="flex items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm shadow-xs transition {showResult
             ? opt.isCorrect
-              ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200'
+              ? 'border-teal bg-teal-soft font-semibold text-teal'
               : isPicked
-                ? 'border-rose-500 bg-rose-500/15 text-rose-200'
-                : 'border-zinc-800 bg-zinc-900/40 text-zinc-500'
-            : 'border-zinc-800 bg-zinc-900/70 text-zinc-100 hover:border-indigo-500/60 hover:bg-zinc-900'}"
+                ? 'border-coral bg-coral-soft text-coral'
+                : 'border-line bg-subtle text-muted opacity-60'
+            : 'border-line bg-surface text-ink hover:border-primary/50 hover:bg-primary-soft/30'}"
         >
-          <kbd class="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">
+          <kbd class="rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-muted">
             {idx + 1}
           </kbd>
           <span class="flex-1">{opt.label}</span>

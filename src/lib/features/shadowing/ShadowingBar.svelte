@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Mic, Play, Repeat, Square } from "@lucide/svelte";
   import { onDestroy } from "svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
 
   interface Props {
     onPlaySample: () => void;
@@ -44,7 +45,7 @@
       };
 
       mediaRecorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        stream.getTracks().forEach((tr) => tr.stop());
         if (destroyed) return;
         const blob = new Blob(chunks, { type: "audio/webm" });
         recordedUrl = URL.createObjectURL(blob);
@@ -53,7 +54,7 @@
       mediaRecorder.start();
       recording = true;
     } catch {
-      micError = "Không thể truy cập micro. Hãy kiểm tra quyền ghi âm.";
+      micError = t("study.micError");
     }
   }
 
@@ -84,33 +85,33 @@
   });
 </script>
 
-<div class="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 px-4 py-3">
+<div class="rounded-2xl border border-line bg-surface px-4 py-3 shadow-card">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <span class="text-xs font-medium text-zinc-400">Shadowing A/B</span>
+    <span class="text-xs font-semibold text-muted">{t("study.shadowingTitle")}</span>
 
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
         onclick={onPlaySample}
-        class="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+        class="inline-flex items-center gap-1 rounded-xl border border-line bg-subtle px-2.5 py-1.5 text-xs font-medium text-ink hover:border-primary/40"
       >
         <Play class="h-3 w-3" />
-        Mẫu (A)
+        {t("study.shadowingSample")}
       </button>
 
       <button
         type="button"
         onclick={toggleRecord}
-        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition {recording
-          ? 'bg-rose-600 text-white animate-pulse'
-          : 'border border-zinc-700 text-zinc-200 hover:bg-zinc-800'}"
+        class="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition {recording
+          ? 'bg-coral text-white animate-pulse'
+          : 'border border-line bg-subtle text-ink hover:border-primary/40'}"
       >
         {#if recording}
           <Square class="h-3 w-3" />
-          Dừng
+          {t("study.shadowingStop")}
         {:else}
           <Mic class="h-3 w-3" />
-          Ghi âm (B)
+          {t("study.shadowingRecord")}
         {/if}
       </button>
 
@@ -118,25 +119,25 @@
         <button
           type="button"
           onclick={playRecorded}
-          class="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs text-emerald-300 hover:bg-emerald-500/20"
+          class="inline-flex items-center gap-1 rounded-xl border border-teal/30 bg-teal-soft px-2.5 py-1.5 text-xs font-semibold text-teal hover:opacity-90"
         >
           <Play class="h-3 w-3" />
-          Giọng bạn (B)
+          {t("study.shadowingYours")}
         </button>
 
         <button
           type="button"
           onclick={compareAB}
-          class="inline-flex items-center gap-1 rounded-lg bg-indigo-600/20 px-2.5 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-600/30"
+          class="inline-flex items-center gap-1 rounded-xl bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary hover:opacity-90"
         >
           <Repeat class="h-3 w-3" />
-          So sánh A→B
+          {t("study.shadowingCompare")}
         </button>
       {/if}
     </div>
   </div>
 
   {#if micError}
-    <p class="mt-2 text-xs text-rose-400">{micError}</p>
+    <p class="mt-2 text-xs text-coral">{micError}</p>
   {/if}
 </div>

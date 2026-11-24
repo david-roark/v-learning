@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Send, Sparkles, X } from "@lucide/svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import { toast } from "$lib/shared/toast.svelte";
   import { aiApi } from "./api";
 
@@ -32,29 +33,37 @@
 </script>
 
 {#if open}
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
-    <div class="w-full max-w-xl rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+    role="presentation"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) onClose();
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      class="w-full max-w-xl rounded-2xl border border-line bg-surface p-6 shadow-popover"
+    >
       <div class="mb-4 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <Sparkles class="h-4 w-4 text-indigo-400" />
-          <h2 class="text-base font-semibold text-white">Luyện đặt câu với AI</h2>
+          <Sparkles class="h-4 w-4 text-violet" />
+          <h2 class="text-base font-bold text-ink">{t("study.aiModalTitle")}</h2>
         </div>
         <button
           type="button"
           onclick={onClose}
-          class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800"
+          class="rounded-lg p-1.5 text-muted hover:bg-subtle hover:text-ink"
         >
           <X class="h-4 w-4" />
         </button>
       </div>
 
       <div class="mb-4">
-        <p class="text-xs text-zinc-400">Hãy viết 1–2 câu tiếng Anh sử dụng các từ vừa ôn:</p>
+        <p class="text-xs text-muted">{t("study.aiModalDesc")}</p>
         <div class="mt-2 flex flex-wrap gap-1.5">
           {#each targetWords as w (w)}
-            <span
-              class="rounded-lg bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-300"
-            >
+            <span class="rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">
               {w}
             </span>
           {/each}
@@ -65,25 +74,25 @@
         <textarea
           rows="3"
           bind:value={userText}
-          placeholder="Ví dụ: Despite the inevitable challenges, she remained pragmatic and resilient."
-          class="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-sm text-zinc-100 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
+          placeholder={t("study.aiModalPlaceholder")}
+          class="w-full rounded-xl border border-line bg-subtle p-3 text-sm text-ink placeholder-subtle-ink focus:border-primary focus:bg-surface focus:outline-none"
         ></textarea>
 
         <div class="flex justify-end">
           <button
             type="submit"
             disabled={loading || !userText.trim()}
-            class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-40"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-40"
           >
             <Send class="h-3.5 w-3.5" />
-            {loading ? "AI đang chấm..." : "Chấm câu"}
+            {loading ? t("study.aiEvaluating") : t("study.aiEvaluateBtn")}
           </button>
         </div>
       </form>
 
       {#if feedback}
         <div
-          class="mt-4 max-h-60 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-xs leading-relaxed whitespace-pre-wrap text-zinc-200"
+          class="mt-4 max-h-60 overflow-y-auto rounded-xl border border-line-subtle bg-subtle p-4 text-xs leading-relaxed whitespace-pre-wrap text-ink"
         >
           {feedback}
         </div>

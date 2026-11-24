@@ -7,11 +7,18 @@
     runStartupGoogleDriveSync,
   } from "$lib/features/sync/autoBackup.svelte";
   import ToastHost from "$lib/shared/components/ToastHost.svelte";
+  import { i18nState } from "$lib/shared/i18n/i18n.svelte";
 
   let { children } = $props();
 
   $effect(() => {
     applyAppearance(appearance);
+  });
+
+  $effect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = i18nState.locale;
+    }
   });
 
   onMount(() => {
@@ -31,7 +38,7 @@
   });
 </script>
 
-<div class="min-h-screen bg-zinc-950 text-zinc-100 selection:bg-indigo-500/30">
+<div class="min-h-screen bg-canvas text-ink selection:bg-primary/20">
   {@render children()}
   <ToastHost />
 </div>

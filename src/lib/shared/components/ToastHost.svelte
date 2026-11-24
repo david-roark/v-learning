@@ -1,20 +1,21 @@
 <script lang="ts">
   import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "@lucide/svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import { toast } from "$lib/shared/toast.svelte";
   import type { ToastKind } from "$lib/shared/toastQueue";
 
   const STYLES: Record<ToastKind, string> = {
-    success: "border-emerald-500/35 bg-zinc-900/95 text-emerald-200",
-    error: "border-rose-500/40 bg-zinc-900/95 text-rose-200",
-    warning: "border-amber-500/40 bg-zinc-900/95 text-amber-200",
-    info: "border-indigo-500/35 bg-zinc-900/95 text-indigo-200",
+    success: "border-teal/35 bg-elevated text-ink",
+    error: "border-coral/40 bg-elevated text-ink",
+    warning: "border-amber/40 bg-elevated text-ink",
+    info: "border-primary/35 bg-elevated text-ink",
   };
 
   const ICON_COLORS: Record<ToastKind, string> = {
-    success: "text-emerald-400",
-    error: "text-rose-400",
-    warning: "text-amber-400",
-    info: "text-indigo-400",
+    success: "text-teal",
+    error: "text-coral",
+    warning: "text-amber",
+    info: "text-primary",
   };
 </script>
 
@@ -26,7 +27,7 @@
     {#each toast.items as item (item.id)}
       <div
         role={item.kind === "error" ? "alert" : "status"}
-        class={`pointer-events-auto flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 shadow-2xl backdrop-blur-md transition-all ${STYLES[item.kind]}`}
+        class={`pointer-events-auto flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 shadow-popover backdrop-blur-md transition-all ${STYLES[item.kind]}`}
       >
         <div class={`mt-0.5 shrink-0 ${ICON_COLORS[item.kind]}`}>
           {#if item.kind === "success"}
@@ -44,9 +45,9 @@
 
         <button
           type="button"
-          aria-label="Đóng thông báo"
+          aria-label={t("common.dismiss")}
           onclick={() => toast.dismiss(item.id)}
-          class="-mr-1 shrink-0 rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+          class="-mr-1 shrink-0 rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
         >
           <X class="h-3.5 w-3.5" />
         </button>

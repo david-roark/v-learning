@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { Repeat } from "@lucide/svelte";
   import { onDestroy, onMount } from "svelte";
+  import ShadowingBar from "$lib/features/shadowing/ShadowingBar.svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import { tokenizeWithSentences, type TextToken } from "./textParser";
 
   export interface TranscriptLine {
@@ -20,6 +23,8 @@
   let transcriptScrollEl = $state<HTMLDivElement | null>(null);
   let currentTime = $state(0);
   let autoFollow = $state(true);
+  let loopSentence = $state(false);
+  let playbackRate = $state<0.75 | 1 | 1.25>(1);
   let rowEls: Array<HTMLDivElement | null> = [];
 
   const embedSrc = $derived(
@@ -48,6 +53,15 @@
     container.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
   });
 
+  $effect(() => {
+    if (!loopSentence || activeIndex < 0 || transcript.length === 0) return;
+    const current = transcript[activeIndex];
+    const next = transcript[activeIndex + 1];
+    if (next && currentTime >= next.startSec - 0.15) {
+      sendCommand("seekTo", [current.startSec, true]);
+    }
+  });
+
   function formatTime(sec: number): string {
     const m = Math.floor(sec / 60);
     const s = Math.floor(sec % 60);
@@ -63,10 +77,23 @@
     sendCommand("addEventListener", ["onStateChange"]);
   }
 
+  function setSpeed(rate: 0.75 | 1 | 1.25) {
+    playbackRate = rate;
+    sendCommand("setPlaybackRate", [rate]);
+  }
+
   function jumpTo(sec: number) {
     currentTime = sec;
     sendCommand("seekTo", [sec, true]);
     sendCommand("playVideo");
+  }
+
+  function playActiveSegment() {
+    if (activeIndex >= 0 && transcript[activeIndex]) {
+      jumpTo(transcript[activeIndex].startSec);
+    } else {
+      sendCommand("playVideo");
+    }
   }
 
   function handleTranscriptClick(e: MouseEvent) {
@@ -100,7 +127,6 @@
 
   onMount(() => {
     window.addEventListener("message", handleWindowMessage);
-    // Re-send listening handshake briefly after load in case YouTube widget initializes asynchronously
     pollTimer = setInterval(() => {
       if (currentTime === 0) {
         subscribePlayerEvents();
@@ -114,9 +140,9 @@
   });
 </script>
 
-<div class="flex h-[calc(100dvh-9rem)] flex-col gap-3 md:h-[calc(100vh-5.25rem)]">
+<div class="flex h-[calc(100dvh-10rem)] flex-col gap-3 md:h-[calc(100vh-8rem)]">
   <div
-    class="aspect-video max-h-[38%] shrink-0 w-full overflow-hidden rounded-2xl border border-zinc-800 bg-black sm:max-h-[45%]"
+    class="aspect-video max-h-[36%] w-full shrink-0 overflow-hidden rounded-2xl border border-line bg-black shadow-card sm:max-h-[42%]"
   >
     <iframe
       bind:this={iframeEl}
@@ -129,31 +155,55 @@
     ></iframe>
   </div>
 
-  <div class="flex min-h-0 flex-1 flex-col rounded-2xl border border-zinc-800 bg-zinc-900/70">
+  <div class="flex min-h-0 flex-1 flex-col rounded-2xl border border-line bg-surface shadow-card">
     {#if transcript.length > 0}
       <div
-        class="flex items-center justify-between border-b border-zinc-800/80 px-4 py-2 text-[11px] text-zinc-400"
+        class="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-4 py-2 text-[11px] text-muted"
       >
         <span>
-          Phụ đề ({transcript.length} dòng) ·
-          <span class="font-mono text-indigo-300">{formatTime(currentTime)}</span>
+          {t("reader.subtitlesCount", { count: transcript.length })} ·
+          <span class="font-mono font-semibold text-primary">{formatTime(currentTime)}</span>
         </span>
-        <label class="inline-flex cursor-pointer items-center gap-1.5 select-none">
-          <input
-            type="checkbox"
-            bind:checked={autoFollow}
-            class="rounded border-zinc-600 bg-zinc-900 text-indigo-500"
-          />
-          Tự cuộn theo video
-        </label>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex rounded-lg border border-line bg-subtle p-0.5">
+            {#each [0.75, 1, 1.25] as const as spd (spd)}
+              <button
+                type="button"
+                onclick={() => setSpeed(spd)}
+                class="rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold transition {playbackRate ===
+                spd
+                  ? 'bg-primary text-primary-fg'
+                  : 'text-muted hover:text-ink'}"
+              >
+                {spd}x
+              </button>
+            {/each}
+          </div>
+
+          <button
+            type="button"
+            onclick={() => (loopSentence = !loopSentence)}
+            class="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition {loopSentence
+              ? 'border-primary/40 bg-primary-soft text-primary'
+              : 'border-line bg-subtle text-muted hover:text-ink'}"
+          >
+            <Repeat class="h-3 w-3" />
+            {t("reader.loopSentence")}
+          </button>
+
+          <label class="inline-flex cursor-pointer items-center gap-1.5 select-none">
+            <input type="checkbox" bind:checked={autoFollow} class="rounded border-line accent-primary" />
+            {t("reader.autoFollow")}
+          </label>
+        </div>
       </div>
     {/if}
 
     <div bind:this={transcriptScrollEl} class="relative flex-1 overflow-y-auto p-4">
       {#if transcript.length === 0}
-        <p class="py-8 text-center text-xs text-zinc-400">
-          Video này không có phụ đề tiếng Anh tự động (hoặc YouTube đang chặn tải transcript). Bạn
-          có thể mở file <code class="rounded bg-zinc-800 px-1">.srt/.vtt</code> để khai thác câu.
+        <p class="py-8 text-center text-xs text-muted">
+          {t("reader.noSubtitles")}
         </p>
       {:else}
         <div
@@ -167,33 +217,29 @@
             <div
               bind:this={rowEls[idx]}
               class="flex items-start gap-2.5 rounded-xl border-l-2 px-2.5 py-1.5 transition {isActive
-                ? 'border-indigo-400 bg-indigo-500/15'
-                : 'border-transparent hover:bg-zinc-800/40'}"
+                ? 'border-primary bg-primary-soft/60'
+                : 'border-transparent hover:bg-subtle'}"
             >
               <button
                 type="button"
                 onclick={() => jumpTo(line.startSec)}
-                title="Tua tới đoạn này"
-                class="mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] transition {isActive
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-zinc-800 text-indigo-300 hover:bg-indigo-600 hover:text-white'}"
+                title={t("reader.jumpToSegment")}
+                class="mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold transition {isActive
+                  ? 'bg-primary text-primary-fg'
+                  : 'bg-subtle text-primary hover:bg-primary hover:text-primary-fg'}"
               >
                 {formatTime(line.startSec)}
               </button>
-              <div
-                class="text-sm leading-relaxed {isActive
-                  ? 'font-medium text-white'
-                  : 'text-zinc-300'}"
-              >
+              <div class="text-sm leading-relaxed {isActive ? 'font-semibold text-ink' : 'text-ink/85'}">
                 {#each tokens as tok, tIdx (tIdx)}
                   {#if tok.isWord}
                     <span
                       data-reader-word="true"
                       data-word={tok.text}
                       data-sent={tok.sentence}
-                      class="cursor-pointer select-text rounded px-0.5 transition hover:bg-indigo-500/25 hover:text-indigo-200 {selectedWord ===
+                      class="cursor-pointer select-text rounded px-0.5 transition hover:bg-amber-soft hover:text-ink {selectedWord ===
                       tok.text
-                        ? 'bg-indigo-600/30 text-indigo-200'
+                        ? 'bg-primary-soft text-primary font-semibold'
                         : ''}"
                     >
                       {tok.text}
@@ -209,6 +255,8 @@
       {/if}
     </div>
   </div>
+
+  <ShadowingBar onPlaySample={playActiveSegment} />
 </div>
 
 <style>

@@ -7,6 +7,7 @@
   import { dictionaryApi } from "$lib/features/dictionary/api";
   import { playWordAudio } from "$lib/shared/audio";
   import Select from "$lib/shared/components/Select.svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import { invokeCmd } from "$lib/shared/tauri";
   import { toast } from "$lib/shared/toast.svelte";
   import type { DeckWithStats, DictionaryEntry } from "$lib/shared/types";
@@ -81,83 +82,83 @@
   });
 </script>
 
-<div class="flex min-h-screen flex-col justify-between bg-zinc-950 p-5 text-zinc-100">
+<div class="flex min-h-screen flex-col justify-between bg-canvas p-5 text-ink">
   <div class="space-y-4">
     <form onsubmit={handleLookup} class="flex gap-2">
       <div class="relative flex-1">
-        <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+        <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
         <input
           bind:this={inputEl}
           type="text"
           bind:value={query}
-          placeholder="Nhập từ tiếng Anh để tra nhanh..."
-          class="w-full rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 pr-3 pl-9 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
+          placeholder={t("dictionary.quickPlaceholder")}
+          class="w-full rounded-xl border border-line bg-surface py-2.5 pr-3 pl-9 text-sm text-ink placeholder-subtle-ink shadow-xs focus:border-primary focus:outline-none"
         />
       </div>
       <button
         type="submit"
         disabled={loading}
-        class="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+        class="rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
       >
-        {loading ? "Đang tra..." : "Tra từ"}
+        {loading ? t("dictionary.quickSearching") : t("dictionary.quickLookupBtn")}
       </button>
     </form>
 
     {#if entry}
-      <div class="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2.5">
+      <div class="space-y-2.5 rounded-2xl border border-line bg-surface p-4 shadow-card">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-xl font-bold text-white">{entry.word}</h2>
-            <div class="flex items-center gap-2 text-xs text-zinc-400">
+            <h2 class="text-xl font-extrabold text-ink">{entry.word}</h2>
+            <div class="flex items-center gap-2 text-xs text-muted">
               {#if entry.ipa}
-                <span class="font-mono text-indigo-400">{entry.ipa}</span>
+                <span class="font-mono text-primary">{entry.ipa}</span>
               {/if}
               {#if entry.pos}
-                <span class="rounded bg-zinc-800 px-1.5 py-0.5">{entry.pos}</span>
+                <span class="rounded bg-subtle px-1.5 py-0.5">{entry.pos}</span>
               {/if}
             </div>
           </div>
           <button
             type="button"
             onclick={() => playWordAudio(entry!.word)}
-            class="rounded-xl border border-zinc-700 bg-zinc-800 p-2 text-zinc-300 hover:border-indigo-500 hover:text-indigo-300"
+            class="rounded-full bg-primary-soft p-2 text-primary hover:bg-primary hover:text-primary-fg"
           >
             <Volume2 class="h-4 w-4" />
           </button>
         </div>
 
-        <p class="text-sm font-medium text-emerald-400">
-          {entry.meaningVi ?? entry.meaningEn ?? "Chưa có nghĩa"}
+        <p class="text-sm font-semibold text-teal">
+          {entry.meaningVi ?? entry.meaningEn ?? t("reader.noMeaning")}
         </p>
 
         {#if entry.meaningVi && entry.meaningEn}
-          <p class="text-xs text-zinc-400">{entry.meaningEn}</p>
+          <p class="text-xs text-muted">{entry.meaningEn}</p>
         {/if}
 
         {#if entry.exampleSentence}
-          <p class="text-xs text-zinc-300 italic">"{entry.exampleSentence}"</p>
+          <p class="text-xs text-ink/85 italic">"{entry.exampleSentence}"</p>
         {/if}
       </div>
     {/if}
   </div>
 
   {#if entry}
-    <div class="mt-4 space-y-2 border-t border-zinc-800 pt-3">
+    <div class="mt-4 space-y-2 border-t border-line pt-3">
       <div class="flex items-center gap-2">
         <Select
           options={decks.map((d) => ({ value: d.id, label: d.name }))}
           bind:value={selectedDeckId}
-          placeholder="Chọn bộ thẻ..."
+          placeholder={t("common.selectPlaceholder")}
           class="flex-1"
         />
         <button
           type="button"
           onclick={handleSaveToDeck}
           disabled={!selectedDeckId}
-          class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-teal px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
         >
           <Plus class="h-3.5 w-3.5" />
-          Lưu thành thẻ
+          {t("dictionary.quickSaveCard")}
         </button>
       </div>
     </div>

@@ -1,96 +1,165 @@
 export type ThemeId =
-  | "dark-indigo"
-  | "midnight-ocean"
-  | "forest-emerald"
-  | "rose-twilight"
-  | "amber-noir"
-  | "nord-frost"
-  | "warm-sepia"
-  | "clean-light";
+  | "indigo"
+  | "sepia"
+  | "forest"
+  | "lavender"
+  | "dark-slate"
+  | "midnight-oled";
 
 export interface AppearanceSettings {
   theme: ThemeId;
   fontFamily: string;
   ipaFontFamily: string;
   fontSize: number;
+  autoSepiaReader: boolean;
+  defaultNewCardsPerDay: number;
+  defaultDesiredRetention: number;
+  autoPlayAudioOnReveal: boolean;
 }
 
-export const THEME_OPTIONS: Array<{
+export interface ThemeOption {
   id: ThemeId;
   name: string;
+  descKey: string;
   bg: string;
-  card: string;
+  surface: string;
+  primary: string;
   accent: string;
-  isLight?: boolean;
-}> = [
-  { id: "dark-indigo", name: "Dark Indigo", bg: "#09090b", card: "#18181b", accent: "#6366f1" },
+  isDark: boolean;
+}
+
+export const THEME_OPTIONS: ThemeOption[] = [
   {
-    id: "midnight-ocean",
-    name: "Midnight Ocean",
-    bg: "#07111e",
-    card: "#0f1d32",
-    accent: "#38bdf8",
+    id: "indigo",
+    name: "Default Indigo",
+    descKey: "settings.theme.indigoDesc",
+    bg: "#F5F7FC",
+    surface: "#FFFFFF",
+    primary: "#4F5FE8",
+    accent: "#1FA58F",
+    isDark: false,
   },
   {
-    id: "forest-emerald",
-    name: "Forest Emerald",
-    bg: "#07140e",
-    card: "#0d2218",
-    accent: "#34d399",
-  },
-  { id: "rose-twilight", name: "Rose Twilight", bg: "#160c18", card: "#241428", accent: "#f472b6" },
-  { id: "amber-noir", name: "Amber Noir", bg: "#12100e", card: "#1d1915", accent: "#fbbf24" },
-  { id: "nord-frost", name: "Nord Frost", bg: "#242933", card: "#2e3440", accent: "#88c0d0" },
-  {
-    id: "warm-sepia",
+    id: "sepia",
     name: "Warm Sepia",
-    bg: "#f5efe6",
-    card: "#ebe2d3",
-    accent: "#b45309",
-    isLight: true,
+    descKey: "settings.theme.sepiaDesc",
+    bg: "#F4ECD8",
+    surface: "#FBF7EE",
+    primary: "#8A5A2B",
+    accent: "#1C7C6B",
+    isDark: false,
   },
   {
-    id: "clean-light",
-    name: "Clean Light",
-    bg: "#f8fafc",
-    card: "#ffffff",
-    accent: "#4f46e5",
-    isLight: true,
+    id: "forest",
+    name: "Forest & Pine",
+    descKey: "settings.theme.forestDesc",
+    bg: "#EFF5F2",
+    surface: "#F8FCFA",
+    primary: "#1FA58F",
+    accent: "#148572",
+    isDark: false,
+  },
+  {
+    id: "lavender",
+    name: "Lavender Dusk",
+    descKey: "settings.theme.lavenderDesc",
+    bg: "#F5F3FA",
+    surface: "#FCFAFF",
+    primary: "#855FED",
+    accent: "#7047DF",
+    isDark: false,
+  },
+  {
+    id: "dark-slate",
+    name: "Dark Slate",
+    descKey: "settings.theme.darkSlateDesc",
+    bg: "#171C2B",
+    surface: "#20283A",
+    primary: "#8290FF",
+    accent: "#34D399",
+    isDark: true,
+  },
+  {
+    id: "midnight-oled",
+    name: "Midnight OLED",
+    descKey: "settings.theme.midnightOledDesc",
+    bg: "#000000",
+    surface: "#0E121B",
+    primary: "#7586FF",
+    accent: "#34D399",
+    isDark: true,
   },
 ];
 
 export const GOOGLE_FONT_OPTIONS = [
-  { value: '"Inter", "Noto Sans", sans-serif', label: "Inter (Hiện đại, rõ nét)" },
-  { value: '"Noto Sans", sans-serif', label: "Noto Sans (Chuẩn đa ngôn ngữ & IPA)" },
+  { value: '"Inter", "Noto Sans", sans-serif', label: "Inter (Modern & Clean)" },
+  { value: '"Noto Sans", sans-serif', label: "Noto Sans (Multilingual & IPA)" },
   {
     value: '"Be Vietnam Pro", "Noto Sans", sans-serif',
-    label: "Be Vietnam Pro (Tối ưu Tiếng Việt)",
+    label: "Be Vietnam Pro (Vietnamese Optimized)",
   },
-  { value: '"Plus Jakarta Sans", "Noto Sans", sans-serif', label: "Plus Jakarta Sans (Mềm mại)" },
-  { value: '"Noto Serif", Georgia, serif', label: "Noto Serif (Kiểu sách báo)" },
+  { value: '"Plus Jakarta Sans", "Noto Sans", sans-serif', label: "Plus Jakarta Sans (Soft)" },
+  { value: '"Noto Serif", Georgia, serif', label: "Noto Serif (Editorial)" },
 ];
 
 export const IPA_FONT_OPTIONS = [
-  { value: '"Noto Sans", "Inter", sans-serif', label: "Noto Sans (Chuẩn ký tự IPA)" },
+  { value: '"Noto Sans", "Inter", sans-serif', label: "Noto Sans (Standard IPA)" },
   { value: '"Inter", "Noto Sans", sans-serif', label: "Inter" },
-  { value: '"JetBrains Mono", "Noto Sans", monospace', label: "JetBrains Mono (Đơn cách)" },
+  { value: '"JetBrains Mono", "Noto Sans", monospace', label: "JetBrains Mono (Monospace)" },
 ];
 
 const STORAGE_KEY = "vlearning_appearance";
 
+const LEGACY_THEME_MAP: Record<string, ThemeId> = {
+  "clean-light": "indigo",
+  "warm-sepia": "sepia",
+  "forest-emerald": "forest",
+  "dark-indigo": "dark-slate",
+  "midnight-ocean": "dark-slate",
+  "rose-twilight": "dark-slate",
+  "amber-noir": "dark-slate",
+  "nord-frost": "dark-slate",
+};
+
+const VALID_THEMES = new Set<ThemeId>([
+  "indigo",
+  "sepia",
+  "forest",
+  "lavender",
+  "dark-slate",
+  "midnight-oled",
+]);
+
 const DEFAULT_SETTINGS: AppearanceSettings = {
-  theme: "dark-indigo",
+  theme: "indigo",
   fontFamily: GOOGLE_FONT_OPTIONS[0].value,
   ipaFontFamily: IPA_FONT_OPTIONS[0].value,
   fontSize: 16,
+  autoSepiaReader: false,
+  defaultNewCardsPerDay: 20,
+  defaultDesiredRetention: 90,
+  autoPlayAudioOnReveal: false,
 };
+
+function normalizeTheme(rawTheme: unknown): ThemeId {
+  if (typeof rawTheme === "string") {
+    if (VALID_THEMES.has(rawTheme as ThemeId)) return rawTheme as ThemeId;
+    if (rawTheme in LEGACY_THEME_MAP) return LEGACY_THEME_MAP[rawTheme];
+  }
+  return DEFAULT_SETTINGS.theme;
+}
 
 function loadInitial(): AppearanceSettings {
   if (typeof window === "undefined") return { ...DEFAULT_SETTINGS };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw) as Partial<AppearanceSettings> & { theme?: string };
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      theme: normalizeTheme(parsed.theme),
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -98,10 +167,10 @@ function loadInitial(): AppearanceSettings {
 
 export const appearance = $state<AppearanceSettings>(loadInitial());
 
-export function applyAppearance(s: AppearanceSettings): void {
+export function applyAppearance(s: AppearanceSettings, overrideTheme?: ThemeId): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.setAttribute("data-theme", s.theme);
+  root.setAttribute("data-theme", overrideTheme ?? s.theme);
   root.style.setProperty("--app-font-sans", s.fontFamily);
   root.style.setProperty("--app-font-ipa", s.ipaFontFamily);
   root.style.setProperty("--app-font-size", `${s.fontSize}px`);

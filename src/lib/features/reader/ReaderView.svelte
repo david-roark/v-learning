@@ -1,14 +1,18 @@
 <script lang="ts">
   import {
     ArrowLeft,
+    Bookmark,
     ChevronLeft,
     ChevronRight,
+    ClipboardPaste,
     Globe,
     Loader2,
     Maximize2,
+    Minimize2,
     MoveHorizontal,
     Search,
     Upload,
+    Volume2,
     ZoomIn,
     ZoomOut,
   } from "@lucide/svelte";
@@ -16,7 +20,9 @@
   import { notesApi } from "$lib/features/card-editor/api";
   import { decksApi } from "$lib/features/decks/api";
   import { dictionaryApi } from "$lib/features/dictionary/api";
+  import { playWordAudio } from "$lib/shared/audio";
   import Select from "$lib/shared/components/Select.svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
   import { invokeCmd } from "$lib/shared/tauri";
   import { toast } from "$lib/shared/toast.svelte";
   import type { DeckWithStats, DictionaryEntry } from "$lib/shared/types";
@@ -38,6 +44,8 @@
   interface Props {
     decks: DeckWithStats[];
     onCardAdded: () => void;
+    focusMode?: boolean;
+    onToggleFocus?: () => void;
   }
 
   interface EpubBook {
@@ -59,7 +67,18 @@
     transcript: TranscriptLine[];
   }
 
-  let { decks, onCardAdded }: Props = $props();
+  interface CapturedWord {
+    word: string;
+    ipa: string | null;
+    meaning: string;
+  }
+
+  let { decks, onCardAdded, focusMode = false, onToggleFocus }: Props = $props();
+
+  let readerFontSize = $state(17);
+  let readerFontMode = $state<"serif" | "sans">("serif");
+  let showCapturedPanel = $state(false);
+  let capturedWords = $state<CapturedWord[]>([]);
 
   let articleText = $state("");
   let bookTitle = $state("");
@@ -353,10 +372,34 @@
         meaning,
         exampleSentence: contextSentence.trim() || undefined,
       });
-      toast.success(`Đã lưu "${targetWord}" vào bộ thẻ!`);
+      if (!capturedWords.some((c) => c.word.toLowerCase() === targetWord.toLowerCase())) {
+        capturedWords = [
+          { word: targetWord, ipa: lookupResult?.ipa ?? null, meaning },
+          ...capturedWords,
+        ];
+      }
+      toast.success(t("notes.addedToast", { word: targetWord, deck: "" }).replace("  !", "!"));
       onCardAdded();
     } catch (err) {
       toast.error(err);
+    }
+  }
+
+  async function handlePasteClipboard() {
+    try {
+      const clip = await invokeCmd<string>("read_clipboard_text");
+      if (clip?.trim()) {
+        articleText = clip.trim();
+        return;
+      }
+    } catch {
+      // Fallback to browser clipboard API
+    }
+    try {
+      const clip = await navigator.clipboard.readText();
+      if (clip?.trim()) articleText = clip.trim();
+    } catch {
+      // Ignore clipboard permission errors
     }
   }
 
@@ -559,27 +602,25 @@
     onClearHistory={handleClearHistory}
   />
 {:else}
-  <div bind:this={readerRoot} class="flex w-full flex-col space-y-2">
-    <div class="flex flex-col space-y-2">
+  <div bind:this={readerRoot} class="flex w-full flex-col space-y-2.5">
+    <div class="flex flex-col space-y-2.5">
       <!-- Unified Compact Reader Toolbar -->
       <div
-        class="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-zinc-800/90 bg-zinc-900/70 px-2.5 py-1.5 text-xs"
+        class="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-line bg-surface px-3 py-2 text-xs shadow-card"
       >
-        <div class="flex min-w-0 flex-1 items-center gap-1.5">
+        <div class="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
             onclick={closeActiveContent}
-            title="Quay về danh sách Gần đây"
-            class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-700/80 p-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            title={t("reader.backToHub")}
+            class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-line bg-subtle p-1.5 text-ink hover:border-primary/40 hover:text-primary"
           >
             <ArrowLeft class="h-3.5 w-3.5" />
           </button>
           <h2
-            class="truncate text-xs font-semibold text-white {totalItems > 0
-              ? 'hidden sm:block'
-              : ''}"
+            class="truncate text-xs font-bold text-ink {totalItems > 0 ? 'hidden sm:block' : ''}"
           >
-            {bookTitle || "Đọc báo, Sách & Video"}
+            {bookTitle || t("reader.title")}
           </h2>
         </div>
 
@@ -589,7 +630,7 @@
             {@const navOptions = pdfSession
               ? Array.from({ length: pageTotal }, (_, i) => ({
                   value: String(i),
-                  label: `Trang ${i + 1}/${pageTotal}`,
+                  label: `${i + 1}/${pageTotal}`,
                 }))
               : sections.map((s, idx) => ({ value: String(idx), label: s.title }))}
             <div class="flex items-center gap-1">
@@ -597,8 +638,8 @@
                 type="button"
                 disabled={currentPos === 0}
                 onclick={() => goToPosition(currentPos - 1)}
-                title="Trang / Chương trước"
-                class="rounded-lg border border-zinc-700/80 p-1 text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
+                title={t("reader.prevPos")}
+                class="rounded-xl border border-line bg-subtle p-1 text-ink hover:bg-primary-soft disabled:opacity-40"
               >
                 <ChevronLeft class="h-3.5 w-3.5" />
               </button>
@@ -613,8 +654,8 @@
                 type="button"
                 disabled={currentPos >= totalItems - 1}
                 onclick={() => goToPosition(currentPos + 1)}
-                title="Trang / Chương sau"
-                class="rounded-lg border border-zinc-700/80 p-1 text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
+                title={t("reader.nextPos")}
+                class="rounded-xl border border-line bg-subtle p-1 text-ink hover:bg-primary-soft disabled:opacity-40"
               >
                 <ChevronRight class="h-3.5 w-3.5" />
               </button>
@@ -622,78 +663,116 @@
           {/if}
 
           {#if pdfSession}
-            <div class="flex items-center gap-0.5 border-l border-zinc-800 pl-1">
+            <div class="flex items-center gap-0.5 border-l border-line pl-1.5">
               <button
                 type="button"
                 onclick={() => adjustZoom(-0.15)}
-                title="Thu nhỏ"
-                class="rounded-lg p-1 text-zinc-300 hover:bg-zinc-800"
+                title={t("reader.zoomOut")}
+                class="rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
               >
                 <ZoomOut class="h-3.5 w-3.5" />
               </button>
-              <span class="min-w-9 text-center font-mono text-[11px] text-zinc-300">
+              <span class="min-w-9 text-center font-mono text-[11px] font-semibold text-ink">
                 {Math.round(pdfZoom * 100)}%
               </span>
               <button
                 type="button"
                 onclick={() => adjustZoom(0.15)}
-                title="Phóng to"
-                class="rounded-lg p-1 text-zinc-300 hover:bg-zinc-800"
+                title={t("reader.zoomIn")}
+                class="rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
               >
                 <ZoomIn class="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
                 onclick={() => (pdfFitMode = "fit-width")}
-                title="Vừa chiều ngang (Fit Width)"
+                title={t("reader.fitWidth")}
                 class="rounded-lg p-1 transition {pdfFitMode === 'fit-width'
-                  ? 'bg-indigo-500/20 text-indigo-300'
-                  : 'text-zinc-300 hover:bg-zinc-800'}"
+                  ? 'bg-primary-soft text-primary'
+                  : 'text-muted hover:bg-subtle hover:text-ink'}"
               >
                 <MoveHorizontal class="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
                 onclick={() => (pdfFitMode = "fit-page")}
-                title="Vừa toàn trang (Fit Page)"
+                title={t("reader.fitPage")}
                 class="rounded-lg p-1 transition {pdfFitMode === 'fit-page'
-                  ? 'bg-indigo-500/20 text-indigo-300'
-                  : 'text-zinc-300 hover:bg-zinc-800'}"
+                  ? 'bg-primary-soft text-primary'
+                  : 'text-muted hover:bg-subtle hover:text-ink'}"
               >
                 <Maximize2 class="h-3.5 w-3.5" />
               </button>
             </div>
+          {:else if !youtubeId && !editing}
+            <div class="hidden items-center gap-0.5 border-l border-line pl-1.5 sm:flex">
+              <button
+                type="button"
+                onclick={() => (readerFontSize = Math.max(14, readerFontSize - 1))}
+                class="rounded-lg px-1.5 py-1 font-mono text-[11px] font-semibold text-muted hover:bg-subtle hover:text-ink"
+              >
+                A-
+              </button>
+              <button
+                type="button"
+                onclick={() => (readerFontSize = Math.min(24, readerFontSize + 1))}
+                class="rounded-lg px-1.5 py-1 font-mono text-[11px] font-semibold text-muted hover:bg-subtle hover:text-ink"
+              >
+                A+
+              </button>
+              <button
+                type="button"
+                onclick={() => (readerFontMode = readerFontMode === "serif" ? "sans" : "serif")}
+                class="rounded-lg border border-line bg-subtle px-2 py-0.5 text-[11px] font-semibold text-ink hover:border-primary/40"
+              >
+                {readerFontMode === "serif" ? "Serif" : "Sans"}
+              </button>
+            </div>
           {/if}
 
-          <div class="flex items-center gap-1 border-l border-zinc-800 pl-1">
+          <div class="flex items-center gap-1 border-l border-line pl-1.5">
             <button
               type="button"
               onclick={openManualLookup}
-              title="Mở tra cứu nhanh"
-              class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 transition {lookupOpen
-                ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
-                : 'border-zinc-700/80 text-zinc-300 hover:bg-zinc-800'}"
+              class="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 font-semibold transition {lookupOpen
+                ? 'border-primary/40 bg-primary-soft text-primary'
+                : 'border-line bg-surface text-ink hover:bg-subtle'}"
             >
               <Search class="h-3.5 w-3.5" />
-              <span class="hidden md:inline">Tra từ</span>
+              <span class="hidden md:inline">{t("reader.lookupBtn")}</span>
+            </button>
+            <button
+              type="button"
+              onclick={() => (showCapturedPanel = !showCapturedPanel)}
+              class="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 font-semibold transition {showCapturedPanel
+                ? 'border-teal/40 bg-teal-soft text-teal'
+                : 'border-line bg-surface text-ink hover:bg-subtle'}"
+            >
+              <Bookmark class="h-3.5 w-3.5" />
+              <span class="hidden lg:inline">
+                {t("reader.capturedWords", { count: capturedWords.length })}
+              </span>
+              {#if capturedWords.length > 0}
+                <span class="rounded-full bg-teal-soft px-1.5 font-mono text-[10px] text-teal lg:hidden">
+                  {capturedWords.length}
+                </span>
+              {/if}
             </button>
             <button
               type="button"
               onclick={() => (showUrlBar = !showUrlBar)}
-              title="Mở URL"
-              class="inline-flex items-center gap-1 rounded-lg border p-1.5 transition lg:px-2 lg:py-1 {showUrlBar
-                ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
-                : 'border-zinc-700/80 text-zinc-300 hover:bg-zinc-800'}"
+              class="inline-flex items-center gap-1 rounded-xl border p-1.5 font-semibold transition lg:px-2.5 lg:py-1 {showUrlBar
+                ? 'border-primary/40 bg-primary-soft text-primary'
+                : 'border-line bg-surface text-ink hover:bg-subtle'}"
             >
               <Globe class="h-3.5 w-3.5" />
               <span class="hidden lg:inline">URL</span>
             </button>
             <label
-              title="Mở file (.epub, .pdf, .txt, .srt...)"
-              class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-700/80 p-1.5 text-zinc-300 hover:bg-zinc-800 lg:px-2 lg:py-1"
+              class="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-line bg-surface p-1.5 font-semibold text-ink hover:bg-subtle lg:px-2.5 lg:py-1"
             >
               <Upload class="h-3.5 w-3.5" />
-              <span class="hidden lg:inline">{parsingFile ? "Đang mở..." : "File"}</span>
+              <span class="hidden lg:inline">{parsingFile ? "..." : "File"}</span>
               <input
                 type="file"
                 accept=".epub,.pdf,.txt,.md,.srt,.vtt"
@@ -705,9 +784,26 @@
               <button
                 type="button"
                 onclick={() => (editing = !editing)}
-                class="rounded-lg border border-zinc-700/80 px-2 py-1 font-medium text-zinc-200 hover:bg-zinc-800"
+                class="rounded-xl border border-line bg-surface px-2.5 py-1 font-semibold text-ink hover:bg-subtle"
               >
-                {editing ? "Đọc" : "Sửa"}
+                {editing ? t("reader.readMode") : t("reader.editMode")}
+              </button>
+            {/if}
+            {#if onToggleFocus}
+              <button
+                type="button"
+                onclick={onToggleFocus}
+                title={t("reader.focusMode")}
+                class="hidden items-center gap-1 rounded-xl border px-2.5 py-1 font-semibold transition md:inline-flex {focusMode
+                  ? 'border-primary/40 bg-primary-soft text-primary'
+                  : 'border-line bg-surface text-ink hover:bg-subtle'}"
+              >
+                {#if focusMode}
+                  <Minimize2 class="h-3.5 w-3.5" />
+                {:else}
+                  <Maximize2 class="h-3.5 w-3.5" />
+                {/if}
+                <span>{t("reader.focusMode")}</span>
               </button>
             {/if}
           </div>
@@ -717,160 +813,211 @@
       {#if showUrlBar}
         <form
           onsubmit={handleLoadUrl}
-          class="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-1.5"
+          class="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 shadow-card"
         >
-          <Globe class="h-4 w-4 shrink-0 text-indigo-400" />
+          <Globe class="h-4 w-4 shrink-0 text-primary" />
           <input
             type="url"
             bind:value={webUrl}
-            placeholder="Dán link bài báo hoặc YouTube (https://...)..."
-            class="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none"
+            placeholder={t("reader.urlPlaceholder")}
+            class="flex-1 bg-transparent text-xs text-ink placeholder-subtle-ink focus:outline-none"
           />
           <button
             type="submit"
             disabled={parsingFile || !webUrl.trim()}
-            class="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
+            class="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-40"
           >
-            {parsingFile ? "Đang tải..." : "Mở"}
+            {parsingFile ? t("reader.opening") : t("reader.openUrl")}
           </button>
         </form>
       {/if}
 
       {#if parsingFile}
         <div
-          class="flex items-center gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs text-indigo-200"
+          class="flex items-center gap-2.5 rounded-xl border border-primary/30 bg-primary-soft px-3 py-2 text-xs text-primary"
         >
-          <Loader2 class="h-4 w-4 shrink-0 animate-spin text-indigo-400" />
-          <span class="truncate">Đang tải nội dung: <strong>{loadingTarget}</strong>...</span>
+          <Loader2 class="h-4 w-4 shrink-0 animate-spin" />
+          <span class="truncate">{t("reader.loadingTarget", { target: loadingTarget })}</span>
         </div>
       {/if}
 
-      {#if editing}
-        <textarea
-          rows="16"
-          bind:value={articleText}
-          placeholder="Dán đoạn văn hoặc bài báo tiếng Anh vào đây..."
-          class="h-[calc(100dvh-9rem)] w-full rounded-2xl border border-zinc-700 bg-zinc-900 p-4 text-sm leading-relaxed text-zinc-100 focus:border-indigo-500 focus:outline-none md:h-[calc(100vh-5.25rem)]"
-        ></textarea>
-      {:else if youtubeId}
-        <div bind:this={youtubeContainer}>
-          <YouTubePlayer
-            videoId={youtubeId}
-            transcript={youtubeTranscript}
-            selectedWord={selectedToken?.text ?? ""}
-            onWordClick={handleWordClick}
-          />
-        </div>
-      {:else}
-        <div
-          class="relative"
-          role="presentation"
-          ontouchstart={handlePageTouchStart}
-          ontouchend={handlePageTouchEnd}
-        >
-          {#if pdfSession}
-            <div
-              bind:this={pdfContainer}
-              class="flex h-[calc(100dvh-9rem)] items-start justify-center overflow-auto rounded-2xl border border-zinc-800 bg-zinc-950 p-2 sm:p-4 md:h-[calc(100vh-5.25rem)]"
-            >
-              <div class="relative inline-block shadow-lg">
-                <canvas bind:this={pdfCanvas} class="block rounded-lg"></canvas>
-                <div bind:this={pdfTextLayer} class="textLayer"></div>
+      <div class="grid gap-3 {showCapturedPanel ? 'lg:grid-cols-[1fr_280px]' : ''}">
+        <div>
+          {#if editing}
+            <div class="space-y-2">
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  onclick={handlePasteClipboard}
+                  class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:border-primary/40"
+                >
+                  <ClipboardPaste class="h-3.5 w-3.5 text-primary" />
+                  {t("reader.pasteClipboard")}
+                </button>
               </div>
+              <textarea
+                rows="16"
+                bind:value={articleText}
+                placeholder={t("reader.pastePlaceholder")}
+                class="h-[calc(100dvh-12rem)] w-full rounded-2xl border border-line bg-surface p-5 text-sm leading-relaxed text-ink shadow-card focus:border-primary focus:outline-none md:h-[calc(100vh-10rem)]"
+              ></textarea>
+            </div>
+          {:else if youtubeId}
+            <div bind:this={youtubeContainer}>
+              <YouTubePlayer
+                videoId={youtubeId}
+                transcript={youtubeTranscript}
+                selectedWord={selectedToken?.text ?? ""}
+                onWordClick={handleWordClick}
+              />
             </div>
           {:else}
-            {#snippet renderTokens(tokenList: TextToken[])}
-              {#each tokenList as tok, tIdx (tIdx)}
-                {#if tok.isWord}
-                  <span
-                    data-reader-word="true"
-                    data-word={tok.text}
-                    data-sent={tok.sentence}
-                    class="cursor-pointer select-text rounded px-0.5 transition hover:bg-indigo-500/25 hover:text-indigo-200 {selectedToken?.text ===
-                    tok.text
-                      ? 'bg-indigo-600/30 text-indigo-200'
-                      : ''}"
-                  >
-                    {tok.text}
-                  </span>
-                {:else}
-                  {tok.text}
-                {/if}
-              {/each}
-            {/snippet}
-
             <div
-              bind:this={textContainer}
+              class="relative"
               role="presentation"
-              onclick={handleTextContainerClick}
-              class="h-[calc(100dvh-9rem)] overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 text-base leading-8 text-zinc-200 sm:p-8 md:h-[calc(100vh-5.25rem)]"
+              ontouchstart={handlePageTouchStart}
+              ontouchend={handlePageTouchEnd}
             >
-              {#if articleBlocks.length > 0 && sections.length === 0}
-                <article class="reader-article mx-auto max-w-3xl space-y-4">
-                  {#each articleBlocks as block, bIdx (bIdx)}
-                    {@const blockTokens = tokenizeWithSentences(block.text)}
-                    {#if block.tag === "h1"}
-                      <h1 class="text-2xl leading-snug font-bold text-white">
-                        {@render renderTokens(blockTokens)}
-                      </h1>
-                    {:else if block.tag === "h2"}
-                      <h2
-                        class="mt-6 border-b border-zinc-800 pb-1.5 text-xl font-semibold text-zinc-100"
+              {#if pdfSession}
+                <div
+                  bind:this={pdfContainer}
+                  class="flex h-[calc(100dvh-10rem)] items-start justify-center overflow-auto rounded-2xl border border-line bg-subtle p-2 shadow-card sm:p-4 md:h-[calc(100vh-8rem)]"
+                >
+                  <div class="relative inline-block shadow-elevated">
+                    <canvas bind:this={pdfCanvas} class="block rounded-lg"></canvas>
+                    <div bind:this={pdfTextLayer} class="textLayer"></div>
+                  </div>
+                </div>
+              {:else}
+                {#snippet renderTokens(tokenList: TextToken[])}
+                  {#each tokenList as tok, tIdx (tIdx)}
+                    {#if tok.isWord}
+                      <span
+                        data-reader-word="true"
+                        data-word={tok.text}
+                        data-sent={tok.sentence}
+                        class="cursor-pointer select-text rounded px-0.5 transition hover:bg-amber-soft hover:text-ink {selectedToken?.text ===
+                        tok.text
+                          ? 'bg-primary-soft text-primary font-semibold'
+                          : ''}"
                       >
-                        {@render renderTokens(blockTokens)}
-                      </h2>
-                    {:else if block.tag === "h3"}
-                      <h3 class="mt-4 text-lg font-semibold text-zinc-200">
-                        {@render renderTokens(blockTokens)}
-                      </h3>
-                    {:else if block.tag === "blockquote"}
-                      <blockquote class="border-l-2 border-indigo-500/60 pl-4 text-zinc-300 italic">
-                        {@render renderTokens(blockTokens)}
-                      </blockquote>
-                    {:else if block.tag === "li"}
-                      <div class="flex gap-2.5 pl-3">
-                        <span class="mt-0.5 text-indigo-400">•</span>
-                        <div class="flex-1">{@render renderTokens(blockTokens)}</div>
-                      </div>
+                        {tok.text}
+                      </span>
                     {:else}
-                      <p class="leading-7 text-zinc-200">
-                        {@render renderTokens(blockTokens)}
-                      </p>
+                      {tok.text}
                     {/if}
                   {/each}
-                </article>
-              {:else}
-                {@render renderTokens(tokens)}
+                {/snippet}
+
+                <div
+                  bind:this={textContainer}
+                  role="presentation"
+                  onclick={handleTextContainerClick}
+                  style={`font-size: ${readerFontSize}px;`}
+                  class="{readerFontMode === 'serif'
+                    ? 'font-serif-reading'
+                    : ''} h-[calc(100dvh-10rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-5 leading-8 text-ink shadow-card sm:p-10 md:h-[calc(100vh-8rem)]"
+                >
+                  {#if articleBlocks.length > 0 && sections.length === 0}
+                    <article class="reader-article mx-auto max-w-3xl space-y-4">
+                      {#each articleBlocks as block, bIdx (bIdx)}
+                        {@const blockTokens = tokenizeWithSentences(block.text)}
+                        {#if block.tag === "h1"}
+                          <h1 class="text-2xl leading-snug font-bold text-ink">
+                            {@render renderTokens(blockTokens)}
+                          </h1>
+                        {:else if block.tag === "h2"}
+                          <h2 class="mt-6 border-b border-line pb-1.5 text-xl font-bold text-ink">
+                            {@render renderTokens(blockTokens)}
+                          </h2>
+                        {:else if block.tag === "h3"}
+                          <h3 class="mt-4 text-lg font-bold text-ink">
+                            {@render renderTokens(blockTokens)}
+                          </h3>
+                        {:else if block.tag === "blockquote"}
+                          <blockquote class="border-l-2 border-primary pl-4 text-muted italic">
+                            {@render renderTokens(blockTokens)}
+                          </blockquote>
+                        {:else if block.tag === "li"}
+                          <div class="flex gap-2.5 pl-3">
+                            <span class="mt-0.5 text-primary">•</span>
+                            <div class="flex-1">{@render renderTokens(blockTokens)}</div>
+                          </div>
+                        {:else}
+                          <p class="leading-8 text-ink">
+                            {@render renderTokens(blockTokens)}
+                          </p>
+                        {/if}
+                      {/each}
+                    </article>
+                  {:else}
+                    <div class="mx-auto max-w-3xl whitespace-pre-wrap">
+                      {@render renderTokens(tokens)}
+                    </div>
+                  {/if}
+                </div>
+              {/if}
+
+              {#if totalItems > 1}
+                {#if currentPos > 0}
+                  <button
+                    type="button"
+                    onclick={() => goToPosition(currentPos - 1)}
+                    aria-label={t("reader.prevPos")}
+                    class="absolute top-1/2 left-2 z-20 -translate-y-1/2 rounded-full border border-line bg-elevated/90 p-2 text-ink opacity-75 shadow-elevated backdrop-blur-sm transition hover:border-primary hover:bg-primary hover:text-primary-fg hover:opacity-100 active:scale-95 sm:left-3 sm:p-2.5"
+                  >
+                    <ChevronLeft class="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+                {/if}
+                {#if currentPos < totalItems - 1}
+                  <button
+                    type="button"
+                    onclick={() => goToPosition(currentPos + 1)}
+                    aria-label={t("reader.nextPos")}
+                    class="absolute top-1/2 right-2 z-20 -translate-y-1/2 rounded-full border border-line bg-elevated/90 p-2 text-ink opacity-75 shadow-elevated backdrop-blur-sm transition hover:border-primary hover:bg-primary hover:text-primary-fg hover:opacity-100 active:scale-95 sm:right-3 sm:p-2.5"
+                  >
+                    <ChevronRight class="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+                {/if}
               {/if}
             </div>
           {/if}
-
-          {#if totalItems > 1}
-            {#if currentPos > 0}
-              <button
-                type="button"
-                onclick={() => goToPosition(currentPos - 1)}
-                aria-label="Trang trước"
-                title="Trang / Chương trước (←)"
-                class="absolute top-1/2 left-2 z-20 -translate-y-1/2 rounded-full border border-zinc-700/70 bg-zinc-900/75 p-2 text-zinc-200 opacity-60 shadow-lg backdrop-blur-sm transition hover:border-indigo-500 hover:bg-indigo-600 hover:text-white hover:opacity-100 active:scale-95 sm:left-3 sm:p-2.5"
-              >
-                <ChevronLeft class="h-4 w-4 sm:h-5 sm:w-5" />
-              </button>
-            {/if}
-            {#if currentPos < totalItems - 1}
-              <button
-                type="button"
-                onclick={() => goToPosition(currentPos + 1)}
-                aria-label="Trang sau"
-                title="Trang / Chương sau (→)"
-                class="absolute top-1/2 right-2 z-20 -translate-y-1/2 rounded-full border border-zinc-700/70 bg-zinc-900/75 p-2 text-zinc-200 opacity-60 shadow-lg backdrop-blur-sm transition hover:border-indigo-500 hover:bg-indigo-600 hover:text-white hover:opacity-100 active:scale-95 sm:right-3 sm:p-2.5"
-              >
-                <ChevronRight class="h-4 w-4 sm:h-5 sm:w-5" />
-              </button>
-            {/if}
-          {/if}
         </div>
-      {/if}
+
+        {#if showCapturedPanel}
+          <aside
+            class="flex max-h-[calc(100vh-8rem)] flex-col rounded-2xl border border-line bg-surface p-4 shadow-card"
+          >
+            <h3 class="text-xs font-bold tracking-wider text-ink uppercase">
+              {t("reader.capturedWords", { count: capturedWords.length })}
+            </h3>
+            {#if capturedWords.length === 0}
+              <p class="mt-4 text-xs leading-relaxed text-muted">{t("reader.capturedEmpty")}</p>
+            {:else}
+              <div class="mt-3 flex-1 space-y-2 overflow-y-auto pr-1">
+                {#each capturedWords as cw (cw.word)}
+                  <div class="rounded-xl border border-line-subtle bg-subtle p-2.5 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-ink">{cw.word}</span>
+                      <button
+                        type="button"
+                        onclick={() => playWordAudio(cw.word)}
+                        class="rounded p-1 text-muted hover:text-primary"
+                      >
+                        <Volume2 class="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    {#if cw.ipa}
+                      <p class="font-mono text-[10px] text-primary">{cw.ipa}</p>
+                    {/if}
+                    <p class="mt-0.5 text-[11px] font-medium text-teal">{cw.meaning}</p>
+                  </div>
+                {/each}
+              </div>
+            {/if}
+          </aside>
+        {/if}
+      </div>
     </div>
 
     <ReaderLookupPopup

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Check, ChevronDown } from "@lucide/svelte";
+  import { t } from "$lib/shared/i18n/i18n.svelte";
 
   export interface SelectOption {
     value: string;
@@ -17,7 +18,7 @@
   let {
     options,
     value = $bindable(""),
-    placeholder = "Chọn...",
+    placeholder,
     prefix = "",
     class: className = "",
   }: Props = $props();
@@ -25,7 +26,10 @@
   let open = $state(false);
   let containerEl = $state<HTMLDivElement | null>(null);
 
-  const selectedLabel = $derived(options.find((o) => o.value === value)?.label ?? placeholder);
+  const effectivePlaceholder = $derived(placeholder ?? t("common.selectPlaceholder"));
+  const selectedLabel = $derived(
+    options.find((o) => o.value === value)?.label ?? effectivePlaceholder,
+  );
 
   function choose(val: string) {
     value = val;
@@ -53,21 +57,21 @@
     aria-haspopup="listbox"
     aria-expanded={open}
     onclick={() => (open = !open)}
-    class="flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-200 transition hover:border-zinc-600 focus:border-indigo-500 focus:outline-none"
+    class="flex w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink shadow-xs transition hover:border-primary/50 focus:border-primary focus:outline-none"
   >
     <span class="truncate">
       {#if prefix}
-        <span class="text-zinc-400">{prefix}</span>
+        <span class="text-muted">{prefix}</span>
       {/if}
       {selectedLabel}
     </span>
-    <ChevronDown class="h-3.5 w-3.5 shrink-0 text-zinc-400 transition {open ? 'rotate-180' : ''}" />
+    <ChevronDown class="h-3.5 w-3.5 shrink-0 text-muted transition {open ? 'rotate-180' : ''}" />
   </button>
 
   {#if open}
     <div
       role="listbox"
-      class="absolute right-0 z-50 mt-1.5 max-h-56 w-full min-w-[180px] overflow-y-auto rounded-xl border border-zinc-700/80 bg-zinc-900 p-1 shadow-xl"
+      class="absolute right-0 z-50 mt-1.5 max-h-56 w-full min-w-[180px] overflow-y-auto rounded-xl border border-line bg-elevated p-1 shadow-popover"
     >
       {#each options as opt (opt.value)}
         {@const active = opt.value === value}
@@ -77,16 +81,16 @@
           aria-selected={active}
           onclick={() => choose(opt.value)}
           class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition {active
-            ? 'bg-indigo-600/20 text-indigo-300'
-            : 'text-zinc-300 hover:bg-zinc-800'}"
+            ? 'bg-primary-soft font-semibold text-primary'
+            : 'text-ink hover:bg-subtle'}"
         >
           <span class="truncate">{opt.label}</span>
           {#if active}
-            <Check class="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+            <Check class="h-3.5 w-3.5 shrink-0 text-primary" />
           {/if}
         </button>
       {:else}
-        <div class="px-2.5 py-2 text-xs text-zinc-500">Không có lựa chọn</div>
+        <div class="px-2.5 py-2 text-xs text-muted">{t("common.noOptions")}</div>
       {/each}
     </div>
   {/if}
