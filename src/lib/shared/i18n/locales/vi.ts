@@ -156,8 +156,10 @@ export const vi = {
 
   "import.title": "Nhập từ vựng hàng loạt",
   "import.subtitle": "Hỗ trợ gói thẻ Anki (.apkg) hoặc bảng tính từ vựng (.csv, .tsv).",
-  "import.dropzoneTitle": "Kéo thả file hoặc nhấn để chọn",
-  "import.dropzoneHint": "Hỗ trợ .apkg, .csv, .tsv (UTF-8)",
+  "import.dropzoneTitle": "Kéo thả file CSV/TSV hoặc nhấn để chọn",
+  "import.dropzoneHint": "Hỗ trợ .csv, .tsv (UTF-8) hoặc .apkg nhỏ (<10MB)",
+  "import.pickApkg": "Chọn file Anki (.apkg)",
+  "import.apkgLargeHint": "File .apkg lớn hơn 10MB — hãy nhấn nút \"Chọn file Anki (.apkg)\" để đọc trực tiếp từ ổ đĩa (tránh tràn bộ nhớ).",
   "import.downloadSample": "Tải file CSV mẫu",
   "import.targetDeck": "Bộ thẻ đích",
   "import.createNewDeck": "+ Tạo bộ thẻ mới",

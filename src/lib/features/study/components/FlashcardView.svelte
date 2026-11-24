@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Volume2, Star } from "@lucide/svelte";
   import { t } from "$lib/shared/i18n/i18n.svelte";
+  import { loadNoteImage } from "$lib/shared/media";
   import type { Card, Note } from "$lib/shared/types";
 
   interface Props {
@@ -12,6 +13,22 @@
   }
 
   let { note, card, revealed, onSpeak, onToggleStar }: Props = $props();
+
+  let imageUrl = $state<string | null>(null);
+
+  $effect(() => {
+    const path = note.imagePath;
+    let cancelled = false;
+    imageUrl = null;
+    if (path) {
+      void loadNoteImage(path).then((url) => {
+        if (!cancelled) imageUrl = url;
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  });
 
   const isStarred = $derived((note.tags ?? []).includes("starred"));
 
@@ -80,6 +97,14 @@
   <!-- Back -->
   {#if revealed}
     <div class="mt-7 border-t border-dashed border-line pt-6 text-center">
+      {#if imageUrl}
+        <img
+          src={imageUrl}
+          alt={note.word}
+          class="mx-auto mb-4 max-h-52 max-w-full rounded-2xl border border-line-subtle bg-subtle/40 object-contain shadow-xs"
+        />
+      {/if}
+
       <div
         class="inline-block rounded-xl bg-teal-soft px-4 py-2 text-lg font-bold text-teal sm:text-xl"
       >

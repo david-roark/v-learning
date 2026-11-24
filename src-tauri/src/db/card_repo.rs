@@ -48,7 +48,7 @@ pub fn get_study_queue(conn: &Connection, deck_id: &str, limit: i64) -> AppResul
                 c.stability, c.difficulty, c.elapsed_days, c.scheduled_days,
                 c.reps, c.lapses, c.last_review,
                 n.id, n.deck_id, n.note_type, n.word, n.ipa, n.meaning, n.example_sentence,
-                n.collocations, n.tags, n.created_at, n.updated_at,
+                n.collocations, n.audio_path, n.image_path, n.tags, n.created_at, n.updated_at,
                 d.desired_retention,
                 0 AS sort_group
             FROM cards c
@@ -65,7 +65,7 @@ pub fn get_study_queue(conn: &Connection, deck_id: &str, limit: i64) -> AppResul
                 c.stability, c.difficulty, c.elapsed_days, c.scheduled_days,
                 c.reps, c.lapses, c.last_review,
                 n.id, n.deck_id, n.note_type, n.word, n.ipa, n.meaning, n.example_sentence,
-                n.collocations, n.tags, n.created_at, n.updated_at,
+                n.collocations, n.audio_path, n.image_path, n.tags, n.created_at, n.updated_at,
                 d.desired_retention,
                 1 AS sort_group
             FROM cards c
@@ -95,7 +95,7 @@ pub fn get_study_queue(conn: &Connection, deck_id: &str, limit: i64) -> AppResul
             last_review: row.get(11)?,
         };
         let note = row_to_note(row, 12)?;
-        let desired_retention: f64 = row.get(23)?;
+        let desired_retention: f64 = row.get(25)?;
         Ok((card, note, desired_retention))
     })?;
 
@@ -314,6 +314,8 @@ mod tests {
                     meaning: meaning.into(),
                     example_sentence: None,
                     collocations: None,
+                    audio_path: None,
+                    image_path: None,
                     tags: None,
                 },
             )
@@ -367,6 +369,8 @@ mod tests {
                     meaning: w.into(),
                     example_sentence: None,
                     collocations: None,
+                    audio_path: None,
+                    image_path: None,
                     tags: None,
                 },
             )

@@ -185,6 +185,8 @@ mod tests {
                 meaning: "kiên cường".into(),
                 example_sentence: None,
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )

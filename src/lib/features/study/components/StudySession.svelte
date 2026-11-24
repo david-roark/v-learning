@@ -71,7 +71,7 @@
   function speakText(text: string) {
     if (!currentCard) return;
     if (text === currentCard.note.word) {
-      void playWordAudio(currentCard.note.word, text, audioSpeed);
+      void playWordAudio(currentCard.note.word, text, audioSpeed, currentCard.note.audioPath);
     } else {
       speakWithTts(text, audioSpeed);
     }

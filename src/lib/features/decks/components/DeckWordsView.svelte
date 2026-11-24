@@ -16,6 +16,7 @@
   import NoteFormModal from "$lib/features/card-editor/components/NoteFormModal.svelte";
   import { playWordAudio } from "$lib/shared/audio";
   import { t } from "$lib/shared/i18n/i18n.svelte";
+  import { loadNoteImage } from "$lib/shared/media";
   import type { DeckWithStats, Note } from "$lib/shared/types";
 
   interface Props {
@@ -37,10 +38,25 @@
   let selectedIds = new SvelteSet<string>();
 
   let selectedNote = $state<Note | null>(null);
+  let selectedImageUrl = $state<string | null>(null);
   let editingNote = $state<Note | null>(null);
   let creatingNew = $state(false);
   let confirmDeleteNote = $state<Note | null>(null);
   let confirmBulkDelete = $state(false);
+
+  $effect(() => {
+    const path = selectedNote?.imagePath;
+    let cancelled = false;
+    selectedImageUrl = null;
+    if (path) {
+      void loadNoteImage(path).then((url) => {
+        if (!cancelled) selectedImageUrl = url;
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  });
 
   const allTags = $derived.by(() => {
     const set = new SvelteSet<string>();
@@ -343,7 +359,7 @@
             <div class="flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                onclick={() => playWordAudio(note.word)}
+                onclick={() => playWordAudio(note.word, undefined, 1.0, note.audioPath)}
                 class="rounded-lg p-1.5 text-muted hover:bg-subtle hover:text-primary"
               >
                 <Volume2 class="h-3.5 w-3.5" />
@@ -405,12 +421,22 @@
             </div>
             <button
               type="button"
-              onclick={() => selectedNote && playWordAudio(selectedNote.word)}
+              onclick={() =>
+                selectedNote &&
+                playWordAudio(selectedNote.word, undefined, 1.0, selectedNote.audioPath)}
               class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-primary hover:bg-primary hover:text-primary-fg"
             >
               <Volume2 class="h-4 w-4" />
             </button>
           </div>
+
+          {#if selectedImageUrl}
+            <img
+              src={selectedImageUrl}
+              alt={selectedNote.word}
+              class="max-h-44 w-full rounded-xl border border-line-subtle bg-subtle/40 object-contain"
+            />
+          {/if}
 
           <div class="rounded-xl bg-teal-soft px-3.5 py-2.5 text-sm font-semibold text-teal">
             {selectedNote.meaning}

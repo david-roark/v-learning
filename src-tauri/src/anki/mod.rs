@@ -1,13 +1,42 @@
-use std::fs;
-use std::io::{Cursor, Read};
+use std::collections::HashMap;
+use std::fs::{self, File};
+use std::io::{Cursor, Read, Seek};
+use std::path::Path;
 
 use rusqlite::Connection;
+use serde_json::Value;
 use uuid::Uuid;
 use zip::ZipArchive;
 
 use crate::db::{deck_repo, note_repo};
 use crate::error::{AppError, AppResult};
 use crate::models::{ApkgImportReport, CreateDeckInput, CreateNoteInput};
+
+fn unwrap_cloze(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(start) = rest.find("{{c") {
+        out.push_str(&rest[..start]);
+        let after_c = &rest[start + 3..];
+        if let Some(colons) = after_c.find("::") {
+            let digits = &after_c[..colons];
+            if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+                let body_start = start + 3 + colons + 2;
+                if let Some(end_rel) = rest[body_start..].find("}}") {
+                    let body = &rest[body_start..body_start + end_rel];
+                    let clean_body = body.split("::").next().unwrap_or(body);
+                    out.push_str(clean_body);
+                    rest = &rest[body_start + end_rel + 2..];
+                    continue;
+                }
+            }
+        }
+        out.push_str("{{c");
+        rest = after_c;
+    }
+    out.push_str(rest);
+    out
+}
 
 fn strip_html_and_sound(input: &str) -> String {
     // First remove [sound:...] tags without stripping legitimate [n.], [adj.], or IPA brackets
@@ -23,9 +52,11 @@ fn strip_html_and_sound(input: &str) -> String {
     }
     no_sound.push_str(rest);
 
-    let mut out = String::with_capacity(no_sound.len());
+    let uncloze = unwrap_cloze(&no_sound);
+
+    let mut out = String::with_capacity(uncloze.len());
     let mut in_tag = false;
-    for ch in no_sound.chars() {
+    for ch in uncloze.chars() {
         match ch {
             '<' => in_tag = true,
             '>' => {
@@ -37,16 +68,329 @@ fn strip_html_and_sound(input: &str) -> String {
         }
     }
 
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+    let decoded = out
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'");
+
+    decoded.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-pub fn import_apkg_bytes(
+fn load_model_fields(anki: &Connection) -> HashMap<i64, Vec<String>> {
+    let mut map = HashMap::new();
+    let Ok(models_json) = anki.query_row("SELECT models FROM col LIMIT 1", [], |row| {
+        row.get::<_, String>(0)
+    }) else {
+        return map;
+    };
+    let Ok(Value::Object(models)) = serde_json::from_str::<Value>(&models_json) else {
+        return map;
+    };
+    for (mid_str, model_val) in models {
+        let Ok(mid) = mid_str.parse::<i64>() else {
+            continue;
+        };
+        if let Some(flds) = model_val.get("flds").and_then(|v| v.as_array()) {
+            let names: Vec<String> = flds
+                .iter()
+                .map(|f| {
+                    f.get("name")
+                        .and_then(|n| n.as_str())
+                        .unwrap_or("")
+                        .trim()
+                        .to_lowercase()
+                })
+                .collect();
+            map.insert(mid, names);
+        }
+    }
+    map
+}
+
+fn pick_by_patterns(parts: &[&str], field_names: &[String], patterns: &[&str]) -> Option<String> {
+    for pat in patterns {
+        for (idx, name) in field_names.iter().enumerate() {
+            if name.contains(pat)
+                && let Some(raw) = parts.get(idx)
+            {
+                let cleaned = strip_html_and_sound(raw);
+                if !cleaned.is_empty() {
+                    return Some(cleaned);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn extract_note_fields(
+    parts: &[&str],
+    field_names: Option<&Vec<String>>,
+) -> (String, String, Option<String>, Option<String>) {
+    if let Some(names) = field_names
+        && !names.is_empty()
+    {
+        let word = pick_by_patterns(
+            parts,
+            names,
+            &[
+                "keyword",
+                "word",
+                "front",
+                "term",
+                "english",
+                "expression",
+                "vocab",
+            ],
+        )
+        .unwrap_or_else(|| strip_html_and_sound(parts.first().copied().unwrap_or("")));
+
+        let meaning = pick_by_patterns(
+            parts,
+            names,
+            &[
+                "short vietnamese",
+                "vietnamese",
+                "meaning",
+                "definition",
+                "back",
+                "translation",
+                "nghĩa",
+                "full vietnamese",
+            ],
+        )
+        .unwrap_or_else(|| strip_html_and_sound(parts.get(1).copied().unwrap_or("")));
+
+        let ipa = pick_by_patterns(
+            parts,
+            names,
+            &["transcription", "ipa", "phonetic", "pronunciation"],
+        );
+
+        let example = pick_by_patterns(
+            parts,
+            names,
+            &["example", "explanation", "sentence", "context"],
+        );
+
+        return (word, meaning, ipa, example);
+    }
+
+    let word = strip_html_and_sound(parts.first().copied().unwrap_or(""));
+    let meaning = strip_html_and_sound(parts.get(1).copied().unwrap_or(""));
+    let example = parts
+        .get(2)
+        .map(|s| strip_html_and_sound(s))
+        .filter(|s| !s.is_empty());
+
+    (word, meaning, None, example)
+}
+
+fn extract_first_sound_file(text: &str) -> Option<String> {
+    let start = text.find("[sound:")?;
+    let rest = &text[start + 7..];
+    let end = rest.find(']')?;
+    let name = rest[..end].trim();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
+fn extract_first_img_src(html: &str) -> Option<String> {
+    let lower = html.to_ascii_lowercase();
+    let img_pos = lower.find("<img")?;
+    let tag_rest = &html[img_pos..];
+    let tag_end = tag_rest.find('>')?;
+    let tag = &tag_rest[..tag_end];
+    let tag_lower = &lower[img_pos..img_pos + tag_end];
+
+    let src_idx = tag_lower.find("src=")?;
+    let val = tag[src_idx + 4..].trim_start();
+    let raw = if let Some(after_q) = val.strip_prefix('"') {
+        after_q.split('"').next().unwrap_or("")
+    } else if let Some(after_q) = val.strip_prefix('\'') {
+        after_q.split('\'').next().unwrap_or("")
+    } else {
+        val.split(|c: char| c.is_whitespace() || c == '>')
+            .next()
+            .unwrap_or("")
+    };
+
+    let trimmed = raw.trim();
+    let lower_val = trimmed.to_ascii_lowercase();
+    if trimmed.is_empty()
+        || lower_val.starts_with("http://")
+        || lower_val.starts_with("https://")
+        || lower_val.starts_with("data:")
+    {
+        return None;
+    }
+    let clean = trimmed.split(['?', '#']).next().unwrap_or("").trim();
+    if clean.is_empty() {
+        None
+    } else {
+        Some(clean.to_string())
+    }
+}
+
+fn extract_note_media(
+    parts: &[&str],
+    field_names: Option<&Vec<String>>,
+) -> (Option<String>, Option<String>) {
+    let mut audio = None;
+    let mut image = None;
+
+    if let Some(names) = field_names
+        && !names.is_empty()
+    {
+        let audio_patterns = [
+            "sound",
+            "audio",
+            "pronunciation",
+            "voice",
+            "keyword",
+            "word",
+            "front",
+        ];
+        'audio_search: for pat in audio_patterns {
+            for (idx, name) in names.iter().enumerate() {
+                if name.contains(pat)
+                    && let Some(raw) = parts.get(idx)
+                    && let Some(found) = extract_first_sound_file(raw)
+                {
+                    audio = Some(found);
+                    break 'audio_search;
+                }
+            }
+        }
+
+        let img_patterns = ["img", "image", "picture", "photo", "media"];
+        'img_search: for pat in img_patterns {
+            for (idx, name) in names.iter().enumerate() {
+                if name.contains(pat)
+                    && let Some(raw) = parts.get(idx)
+                    && let Some(found) = extract_first_img_src(raw)
+                {
+                    image = Some(found);
+                    break 'img_search;
+                }
+            }
+        }
+    }
+
+    if audio.is_none() {
+        for raw in parts {
+            if let Some(found) = extract_first_sound_file(raw) {
+                audio = Some(found);
+                break;
+            }
+        }
+    }
+    if image.is_none() {
+        for raw in parts {
+            if let Some(found) = extract_first_img_src(raw) {
+                image = Some(found);
+                break;
+            }
+        }
+    }
+
+    (audio, image)
+}
+
+fn sanitize_media_filename(deck_prefix: &str, original: &str) -> String {
+    let base = original.rsplit(['/', '\\']).next().unwrap_or(original);
+    let clean_char = |c: char| {
+        if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+            c
+        } else {
+            '_'
+        }
+    };
+    if let Some((stem, ext)) = base.rsplit_once('.') {
+        let clean_stem: String = stem.chars().map(clean_char).take(80).collect();
+        let clean_ext: String = ext.chars().map(clean_char).take(12).collect();
+        let stem_final = if clean_stem.is_empty() {
+            "media"
+        } else {
+            &clean_stem
+        };
+        if clean_ext.is_empty() {
+            format!("{deck_prefix}_{stem_final}")
+        } else {
+            format!("{deck_prefix}_{stem_final}.{clean_ext}")
+        }
+    } else {
+        let clean_stem: String = base.chars().map(clean_char).take(80).collect();
+        let stem_final = if clean_stem.is_empty() {
+            "media"
+        } else {
+            &clean_stem
+        };
+        format!("{deck_prefix}_{stem_final}")
+    }
+}
+
+fn load_media_map<R: Read + Seek>(archive: &mut ZipArchive<R>) -> HashMap<String, String> {
+    let mut name_to_key = HashMap::new();
+    let Ok(mut entry) = archive.by_name("media") else {
+        return name_to_key;
+    };
+    let mut raw = String::new();
+    if entry.read_to_string(&mut raw).is_err() {
+        return name_to_key;
+    }
+    if let Ok(Value::Object(map)) = serde_json::from_str::<Value>(&raw) {
+        for (zip_key, val) in map {
+            if let Some(orig_name) = val.as_str()
+                && !orig_name.trim().is_empty()
+            {
+                name_to_key.insert(orig_name.to_string(), zip_key);
+            }
+        }
+    }
+    name_to_key
+}
+
+fn extract_media_entry<R: Read + Seek>(
+    archive: &mut ZipArchive<R>,
+    name_to_key: &HashMap<String, String>,
+    dir: &Path,
+    deck_prefix: &str,
+    cache: &mut HashMap<String, String>,
+    orig_name: &str,
+) -> Option<String> {
+    if let Some(cached) = cache.get(orig_name) {
+        return Some(cached.clone());
+    }
+    let zip_key = name_to_key
+        .get(orig_name)
+        .map(String::as_str)
+        .unwrap_or(orig_name);
+    let mut entry = archive.by_name(zip_key).ok()?;
+    let dest_name = sanitize_media_filename(deck_prefix, orig_name);
+    let dest_path = dir.join(&dest_name);
+    let mut out_file = File::create(&dest_path).ok()?;
+    if std::io::copy(&mut entry, &mut out_file).is_err() {
+        let _ = fs::remove_file(&dest_path);
+        return None;
+    }
+    cache.insert(orig_name.to_string(), dest_name.clone());
+    Some(dest_name)
+}
+
+pub fn import_apkg_reader<R: Read + Seek>(
     conn: &mut Connection,
     deck_name: &str,
-    bytes: &[u8],
+    reader: R,
+    media_dir: Option<&Path>,
 ) -> AppResult<ApkgImportReport> {
-    let cursor = Cursor::new(bytes);
-    let mut archive = ZipArchive::new(cursor)
+    let mut archive = ZipArchive::new(reader)
         .map_err(|e| AppError::Validation(format!("File .apkg không hợp lệ: {e}")))?;
 
     let db_entry_name = if archive.by_name("collection.anki21").is_ok() {
@@ -59,23 +403,41 @@ pub fn import_apkg_bytes(
         ));
     };
 
-    let mut db_bytes = Vec::new();
+    let temp_path = std::env::temp_dir().join(format!("vlearning_apkg_{}.db", Uuid::new_v4()));
     {
-        let mut file = archive
+        let mut entry = archive
             .by_name(db_entry_name)
             .map_err(|e| AppError::Internal(e.to_string()))?;
-        file.read_to_end(&mut db_bytes)
-            .map_err(|e| AppError::Internal(e.to_string()))?;
+        let mut out_file =
+            File::create(&temp_path).map_err(|e| AppError::Internal(e.to_string()))?;
+        std::io::copy(&mut entry, &mut out_file).map_err(|e| AppError::Internal(e.to_string()))?;
     }
-
-    let temp_path = std::env::temp_dir().join(format!("vlearning_apkg_{}.db", Uuid::new_v4()));
-    fs::write(&temp_path, &db_bytes).map_err(|e| AppError::Internal(e.to_string()))?;
 
     let anki_conn = Connection::open(&temp_path);
     let result = (|| -> AppResult<ApkgImportReport> {
         let anki = anki_conn?;
-        let mut stmt = anki.prepare("SELECT flds FROM notes")?;
-        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+        let model_fields = load_model_fields(&anki);
+
+        let has_mid = anki
+            .prepare("SELECT mid, flds FROM notes LIMIT 0")
+            .is_ok();
+
+        let mut raw_notes: Vec<(Option<i64>, String)> = Vec::new();
+        if has_mid {
+            let mut stmt = anki.prepare("SELECT mid, flds FROM notes")?;
+            let rows = stmt.query_map([], |row| {
+                Ok((Some(row.get::<_, i64>(0)?), row.get::<_, String>(1)?))
+            })?;
+            for r in rows {
+                raw_notes.push(r?);
+            }
+        } else {
+            let mut stmt = anki.prepare("SELECT flds FROM notes")?;
+            let rows = stmt.query_map([], |row| Ok((None, row.get::<_, String>(0)?)))?;
+            for r in rows {
+                raw_notes.push(r?);
+            }
+        }
 
         let clean_name = if deck_name.trim().is_empty() {
             "Imported Anki Deck".to_string()
@@ -96,20 +458,53 @@ pub fn import_apkg_bytes(
         let mut imported = 0_i64;
         let mut skipped = 0_i64;
 
-        for flds_res in rows {
-            let flds = flds_res?;
+        let name_to_key = if media_dir.is_some() {
+            load_media_map(&mut archive)
+        } else {
+            HashMap::new()
+        };
+        if let Some(dir) = media_dir {
+            fs::create_dir_all(dir).map_err(|e| AppError::Internal(e.to_string()))?;
+        }
+        let deck_prefix: String = deck.id.chars().take(8).collect();
+        let mut extracted_cache: HashMap<String, String> = HashMap::new();
+
+        for (mid_opt, flds) in raw_notes {
             let parts: Vec<&str> = flds.split('\x1f').collect();
-            let word = strip_html_and_sound(parts.first().copied().unwrap_or(""));
-            let meaning = strip_html_and_sound(parts.get(1).copied().unwrap_or(""));
-            let example = parts
-                .get(2)
-                .map(|s| strip_html_and_sound(s))
-                .filter(|s| !s.is_empty());
+            let field_names = mid_opt.and_then(|mid| model_fields.get(&mid));
+            let (word, meaning, ipa, example) = extract_note_fields(&parts, field_names);
 
             if word.is_empty() || meaning.is_empty() {
                 skipped += 1;
                 continue;
             }
+
+            let (audio_path, image_path) = if let Some(dir) = media_dir {
+                let (audio_ref, image_ref) = extract_note_media(&parts, field_names);
+                let saved_audio = audio_ref.and_then(|name| {
+                    extract_media_entry(
+                        &mut archive,
+                        &name_to_key,
+                        dir,
+                        &deck_prefix,
+                        &mut extracted_cache,
+                        &name,
+                    )
+                });
+                let saved_image = image_ref.and_then(|name| {
+                    extract_media_entry(
+                        &mut archive,
+                        &name_to_key,
+                        dir,
+                        &deck_prefix,
+                        &mut extracted_cache,
+                        &name,
+                    )
+                });
+                (saved_audio, saved_image)
+            } else {
+                (None, None)
+            };
 
             match note_repo::create_note(
                 conn,
@@ -117,10 +512,12 @@ pub fn import_apkg_bytes(
                     deck_id: deck.id.clone(),
                     note_type: "vocab".into(),
                     word,
-                    ipa: None,
+                    ipa,
                     meaning,
                     example_sentence: example,
                     collocations: None,
+                    audio_path,
+                    image_path,
                     tags: None,
                 },
             ) {
@@ -139,6 +536,26 @@ pub fn import_apkg_bytes(
 
     let _ = fs::remove_file(&temp_path);
     result
+}
+
+pub fn import_apkg_path(
+    conn: &mut Connection,
+    deck_name: &str,
+    path: &str,
+    media_dir: Option<&Path>,
+) -> AppResult<ApkgImportReport> {
+    let file = File::open(path)
+        .map_err(|e| AppError::Validation(format!("Không thể mở file .apkg: {e}")))?;
+    import_apkg_reader(conn, deck_name, file, media_dir)
+}
+
+pub fn import_apkg_bytes(
+    conn: &mut Connection,
+    deck_name: &str,
+    bytes: &[u8],
+    media_dir: Option<&Path>,
+) -> AppResult<ApkgImportReport> {
+    import_apkg_reader(conn, deck_name, Cursor::new(bytes), media_dir)
 }
 
 #[cfg(test)]
@@ -174,8 +591,8 @@ mod tests {
         }
 
         let mut conn = open_in_memory_for_test();
-        let report =
-            import_apkg_bytes(&mut conn, "My Anki Deck", zip_buf.get_ref()).expect("import apkg");
+        let report = import_apkg_bytes(&mut conn, "My Anki Deck", zip_buf.get_ref(), None)
+            .expect("import apkg");
         assert_eq!(report.imported, 1);
         assert_eq!(report.skipped, 0);
 
@@ -189,12 +606,166 @@ mod tests {
     }
 
     #[test]
+    fn import_apkg_path_maps_named_anki_model_fields_and_clozes() {
+        let anki_tmp = std::env::temp_dir().join(format!("test_anki_named_{}.db", Uuid::new_v4()));
+        let apkg_tmp = std::env::temp_dir().join(format!("test_anki_named_{}.apkg", Uuid::new_v4()));
+        {
+            let anki = Connection::open(&anki_tmp).expect("create anki db");
+            anki.execute_batch(
+                "CREATE TABLE col (models TEXT NOT NULL);
+                 CREATE TABLE notes (id INTEGER PRIMARY KEY, mid INTEGER NOT NULL, flds TEXT NOT NULL);",
+            )
+            .expect("create tables");
+            let models = r#"{"123":{"name":"4000Book4","flds":[{"name":"№"},{"name":"Keyword"},{"name":"IMG"},{"name":"Sound"},{"name":"Short Vietnamese"},{"name":"Transcription"},{"name":"Explanation"}]}}"#;
+            anki.execute("INSERT INTO col (models) VALUES (?1)", [models])
+                .expect("insert col");
+            anki.execute(
+                "INSERT INTO notes (id, mid, flds) VALUES (1, 123, ?1)",
+                ["1801\x1faroma\x1f<img src='a.jpg'>\x1f[sound:a.mp3]\x1fmùi thơm\x1f[ə'rəumə]\x1f<div>An {{c1::aroma}} is a scent.&nbsp;</div>"],
+            )
+            .expect("insert note");
+        }
+        let anki_bytes = fs::read(&anki_tmp).expect("read anki db");
+        let _ = fs::remove_file(&anki_tmp);
+
+        {
+            let file = File::create(&apkg_tmp).expect("create apkg");
+            let mut zip = zip::ZipWriter::new(file);
+            zip.start_file("collection.anki2", SimpleFileOptions::default())
+                .expect("start file");
+            zip.write_all(&anki_bytes).expect("write db");
+            zip.finish().expect("finish zip");
+        }
+
+        let mut conn = open_in_memory_for_test();
+        let report = import_apkg_path(&mut conn, "4000 Words", apkg_tmp.to_str().unwrap(), None)
+            .expect("import");
+        let _ = fs::remove_file(&apkg_tmp);
+
+        assert_eq!(report.imported, 1);
+        let notes = note_repo::list_notes_by_deck(&conn, &report.deck_id).expect("list");
+        assert_eq!(notes[0].word, "aroma");
+        assert_eq!(notes[0].meaning, "mùi thơm");
+        assert_eq!(notes[0].ipa.as_deref(), Some("[ə'rəumə]"));
+        assert_eq!(
+            notes[0].example_sentence.as_deref(),
+            Some("An aroma is a scent.")
+        );
+    }
+
+    #[test]
+    fn import_apkg_path_extracts_referenced_media_files() {
+        let anki_tmp = std::env::temp_dir().join(format!("test_anki_media_{}.db", Uuid::new_v4()));
+        let apkg_tmp =
+            std::env::temp_dir().join(format!("test_anki_media_{}.apkg", Uuid::new_v4()));
+        let media_dir =
+            std::env::temp_dir().join(format!("test_vlearning_media_{}", Uuid::new_v4()));
+        {
+            let anki = Connection::open(&anki_tmp).expect("create anki db");
+            anki.execute_batch(
+                "CREATE TABLE col (models TEXT NOT NULL);
+                 CREATE TABLE notes (id INTEGER PRIMARY KEY, mid INTEGER NOT NULL, flds TEXT NOT NULL);",
+            )
+            .expect("create tables");
+            let models = r#"{"123":{"name":"4000Book4","flds":[{"name":"Keyword"},{"name":"IMG"},{"name":"Sound"},{"name":"Short Vietnamese"},{"name":"Example"}]}}"#;
+            anki.execute("INSERT INTO col (models) VALUES (?1)", [models])
+                .expect("insert col");
+            anki.execute(
+                "INSERT INTO notes (id, mid, flds) VALUES (1, 123, ?1)",
+                ["aroma\x1f<img src='4000B4_1801.jpg'>\x1f[sound:4000B4_aroma.mp3]\x1fmùi thơm\x1f[sound:4000B4_aroma_example.mp3]"],
+            )
+            .expect("insert note");
+        }
+        let anki_bytes = fs::read(&anki_tmp).expect("read anki db");
+        let _ = fs::remove_file(&anki_tmp);
+
+        let fake_mp3 = b"ID3-fake-mp3-data";
+        let fake_jpg = b"\xFF\xD8\xFF\xE0fake-jpg-data";
+        {
+            let file = File::create(&apkg_tmp).expect("create apkg");
+            let mut zip = zip::ZipWriter::new(file);
+            zip.start_file("collection.anki2", SimpleFileOptions::default())
+                .expect("start db");
+            zip.write_all(&anki_bytes).expect("write db");
+            zip.start_file("media", SimpleFileOptions::default())
+                .expect("start media");
+            zip.write_all(br#"{"0":"4000B4_aroma.mp3","1":"4000B4_1801.jpg"}"#)
+                .expect("write media json");
+            zip.start_file("0", SimpleFileOptions::default())
+                .expect("start mp3");
+            zip.write_all(fake_mp3).expect("write mp3");
+            zip.start_file("1", SimpleFileOptions::default())
+                .expect("start jpg");
+            zip.write_all(fake_jpg).expect("write jpg");
+            zip.finish().expect("finish zip");
+        }
+
+        let mut conn = open_in_memory_for_test();
+        let report = import_apkg_path(
+            &mut conn,
+            "4000 Media",
+            apkg_tmp.to_str().unwrap(),
+            Some(&media_dir),
+        )
+        .expect("import with media");
+        let _ = fs::remove_file(&apkg_tmp);
+
+        assert_eq!(report.imported, 1);
+        let notes = note_repo::list_notes_by_deck(&conn, &report.deck_id).expect("list");
+        let audio_file = notes[0].audio_path.as_deref().expect("audio_path");
+        let image_file = notes[0].image_path.as_deref().expect("image_path");
+        assert!(audio_file.ends_with(".mp3"));
+        assert!(image_file.ends_with(".jpg"));
+        assert_eq!(
+            fs::read(media_dir.join(audio_file)).expect("read extracted mp3"),
+            fake_mp3
+        );
+        assert_eq!(
+            fs::read(media_dir.join(image_file)).expect("read extracted jpg"),
+            fake_jpg
+        );
+
+        let _ = fs::remove_dir_all(&media_dir);
+    }
+
+    #[test]
     fn strip_html_and_sound_preserves_brackets_other_than_sound() {
         assert_eq!(
             strip_html_and_sound("<b>ubiquitous</b> [adj.] [sound:ubi.mp3]"),
             "ubiquitous [adj.]"
         );
         let mut conn = open_in_memory_for_test();
-        assert!(import_apkg_bytes(&mut conn, "Bad", b"not-a-zip").is_err());
+        assert!(import_apkg_bytes(&mut conn, "Bad", b"not-a-zip", None).is_err());
+    }
+
+    #[test]
+    fn media_extractors_and_sanitizer_handle_edge_cases() {
+        assert_eq!(
+            extract_first_img_src("<img src='pic_1.jpg'>").as_deref(),
+            Some("pic_1.jpg")
+        );
+        assert_eq!(
+            extract_first_img_src(r#"<IMG class="x" SRC="pic_2.png?v=1">"#).as_deref(),
+            Some("pic_2.png")
+        );
+        assert_eq!(
+            extract_first_img_src("<img src='https://example.com/a.jpg'>"),
+            None
+        );
+        assert_eq!(
+            extract_first_img_src("<img src='http://example.com/a.jpg'>"),
+            None
+        );
+        assert_eq!(
+            extract_first_img_src("<img src='data:image/png;base64,AAA'>"),
+            None
+        );
+
+        let sanitized = sanitize_media_filename("abcd1234", "../../evil path/img (1).jpg");
+        assert!(sanitized.starts_with("abcd1234_"));
+        assert!(sanitized.ends_with(".jpg"));
+        assert!(!sanitized.contains('/'));
+        assert!(!sanitized.contains('\\'));
+        assert!(!sanitized.contains(".."));
     }
 }

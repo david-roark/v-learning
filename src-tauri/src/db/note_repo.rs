@@ -7,7 +7,9 @@ use crate::models::{CreateNoteInput, Note, UpdateNoteInput};
 
 pub fn row_to_note(row: &Row<'_>, offset: usize) -> rusqlite::Result<Note> {
     let collocations_json: String = row.get(offset + 7)?;
-    let tags_json: String = row.get(offset + 8)?;
+    let audio_path: Option<String> = row.get(offset + 8)?;
+    let image_path: Option<String> = row.get(offset + 9)?;
+    let tags_json: String = row.get(offset + 10)?;
 
     Ok(Note {
         id: row.get(offset)?,
@@ -18,16 +20,18 @@ pub fn row_to_note(row: &Row<'_>, offset: usize) -> rusqlite::Result<Note> {
         meaning: row.get(offset + 5)?,
         example_sentence: row.get(offset + 6)?,
         collocations: serde_json::from_str(&collocations_json).unwrap_or_default(),
+        audio_path,
+        image_path,
         tags: serde_json::from_str(&tags_json).unwrap_or_default(),
-        created_at: row.get(offset + 9)?,
-        updated_at: row.get(offset + 10)?,
+        created_at: row.get(offset + 11)?,
+        updated_at: row.get(offset + 12)?,
     })
 }
 
 pub fn list_notes_by_deck(conn: &Connection, deck_id: &str) -> AppResult<Vec<Note>> {
     let mut stmt = conn.prepare(
         "SELECT id, deck_id, note_type, word, ipa, meaning, example_sentence,
-                collocations, tags, created_at, updated_at
+                collocations, audio_path, image_path, tags, created_at, updated_at
          FROM notes
          WHERE deck_id = ?1
          ORDER BY created_at DESC",
@@ -78,6 +82,14 @@ pub fn create_note(conn: &mut Connection, input: CreateNoteInput) -> AppResult<N
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty()),
         collocations: input.collocations.unwrap_or_default(),
+        audio_path: input
+            .audio_path
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty()),
+        image_path: input
+            .image_path
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty()),
         tags: input.tags.unwrap_or_default(),
         created_at: now_ms,
         updated_at: now_ms,
@@ -94,8 +106,8 @@ pub fn create_note(conn: &mut Connection, input: CreateNoteInput) -> AppResult<N
 
     let tx = conn.transaction()?;
     tx.execute(
-        "INSERT INTO notes (id, deck_id, note_type, word, ipa, meaning, example_sentence, collocations, tags, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        "INSERT INTO notes (id, deck_id, note_type, word, ipa, meaning, example_sentence, collocations, audio_path, image_path, tags, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             note.id,
             note.deck_id,
@@ -105,6 +117,8 @@ pub fn create_note(conn: &mut Connection, input: CreateNoteInput) -> AppResult<N
             note.meaning,
             note.example_sentence,
             collocations_json,
+            note.audio_path,
+            note.image_path,
             tags_json,
             note.created_at,
             note.updated_at
@@ -153,11 +167,21 @@ pub fn update_note(conn: &Connection, input: UpdateNoteInput) -> AppResult<()> {
     let tags_json =
         serde_json::to_string(&input.tags.unwrap_or_default()).unwrap_or_else(|_| "[]".into());
 
+    let audio_path = input
+        .audio_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    let image_path = input
+        .image_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+
     let affected = conn.execute(
         "UPDATE notes
          SET word = ?1, ipa = ?2, meaning = ?3, example_sentence = ?4,
-             collocations = ?5, tags = ?6, updated_at = ?7
-         WHERE id = ?8",
+             collocations = ?5, audio_path = COALESCE(?6, audio_path),
+             image_path = COALESCE(?7, image_path), tags = ?8, updated_at = ?9
+         WHERE id = ?10",
         params![
             word,
             input
@@ -170,6 +194,8 @@ pub fn update_note(conn: &Connection, input: UpdateNoteInput) -> AppResult<()> {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
             collocations_json,
+            audio_path,
+            image_path,
             tags_json,
             now_ms,
             input.id
@@ -221,6 +247,8 @@ mod tests {
                 meaning: "có mặt khắp nơi".into(),
                 example_sentence: Some("Smartphones are ubiquitous.".into()),
                 collocations: Some(vec!["become ubiquitous".into()]),
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )
@@ -248,6 +276,8 @@ mod tests {
                 meaning: "phổ biến khắp nơi".into(),
                 example_sentence: None,
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )
@@ -295,6 +325,8 @@ mod tests {
             meaning: "thực tế".into(),
             example_sentence: None,
             collocations: None,
+            audio_path: None,
+            image_path: None,
             tags: None,
         };
 
@@ -312,6 +344,8 @@ mod tests {
                 meaning: "thực tế".into(),
                 example_sentence: None,
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         );
@@ -332,6 +366,8 @@ mod tests {
                 meaning: "hùng hồn".into(),
                 example_sentence: Some("An eloquent speech.".into()),
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )
@@ -355,10 +391,65 @@ mod tests {
                     meaning: "hợp lệ".into(),
                     example_sentence: None,
                     collocations: None,
+                    audio_path: None,
+                    image_path: None,
                     tags: None,
                 },
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn update_note_preserves_existing_media_when_omitted() {
+        let mut conn = open_in_memory_for_test();
+        let deck = create_deck(
+            &conn,
+            CreateDeckInput {
+                name: "Media Deck".into(),
+                description: None,
+                new_cards_per_day: None,
+                desired_retention: None,
+            },
+        )
+        .expect("deck");
+
+        let note = create_note(
+            &mut conn,
+            CreateNoteInput {
+                deck_id: deck.id.clone(),
+                note_type: "vocab".into(),
+                word: "aroma".into(),
+                ipa: None,
+                meaning: "mùi thơm".into(),
+                example_sentence: None,
+                collocations: None,
+                audio_path: Some("a_word.mp3".into()),
+                image_path: Some("a_img.jpg".into()),
+                tags: None,
+            },
+        )
+        .expect("create note with media");
+
+        update_note(
+            &conn,
+            UpdateNoteInput {
+                id: note.id,
+                word: "aroma".into(),
+                ipa: Some("/əˈrəʊmə/".into()),
+                meaning: "hương thơm".into(),
+                example_sentence: None,
+                collocations: None,
+                audio_path: None,
+                image_path: None,
+                tags: None,
+            },
+        )
+        .expect("update note omitting media");
+
+        let listed = list_notes_by_deck(&conn, &deck.id).expect("list");
+        assert_eq!(listed[0].meaning, "hương thơm");
+        assert_eq!(listed[0].audio_path.as_deref(), Some("a_word.mp3"));
+        assert_eq!(listed[0].image_path.as_deref(), Some("a_img.jpg"));
     }
 }

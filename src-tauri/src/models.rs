@@ -45,6 +45,10 @@ pub struct Note {
     pub meaning: String,
     pub example_sentence: Option<String>,
     pub collocations: Vec<String>,
+    #[serde(default)]
+    pub audio_path: Option<String>,
+    #[serde(default)]
+    pub image_path: Option<String>,
     pub tags: Vec<String>,
     pub created_at: i64,
     pub updated_at: i64,
@@ -60,6 +64,10 @@ pub struct CreateNoteInput {
     pub meaning: String,
     pub example_sentence: Option<String>,
     pub collocations: Option<Vec<String>>,
+    #[serde(default)]
+    pub audio_path: Option<String>,
+    #[serde(default)]
+    pub image_path: Option<String>,
     pub tags: Option<Vec<String>>,
 }
 
@@ -72,6 +80,10 @@ pub struct UpdateNoteInput {
     pub meaning: String,
     pub example_sentence: Option<String>,
     pub collocations: Option<Vec<String>>,
+    #[serde(default)]
+    pub audio_path: Option<String>,
+    #[serde(default)]
+    pub image_path: Option<String>,
     pub tags: Option<Vec<String>>,
 }
 

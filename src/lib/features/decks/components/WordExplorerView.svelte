@@ -159,7 +159,7 @@
               </div>
               <button
                 type="button"
-                onclick={() => playWordAudio(note.word)}
+                onclick={() => playWordAudio(note.word, undefined, 1.0, note.audioPath)}
                 class="shrink-0 rounded-full bg-primary-soft p-1.5 text-primary hover:bg-primary hover:text-primary-fg"
               >
                 <Volume2 class="h-3.5 w-3.5" />

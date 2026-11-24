@@ -31,6 +31,8 @@ export interface Note {
   meaning: string;
   exampleSentence: string | null;
   collocations: string[];
+  audioPath: string | null;
+  imagePath: string | null;
   tags: string[];
   createdAt: number;
   updatedAt: number;
@@ -44,6 +46,8 @@ export interface CreateNoteInput {
   meaning: string;
   exampleSentence?: string;
   collocations?: string[];
+  audioPath?: string;
+  imagePath?: string;
   tags?: string[];
 }
 
@@ -54,6 +58,8 @@ export interface UpdateNoteInput {
   meaning: string;
   exampleSentence?: string;
   collocations?: string[];
+  audioPath?: string;
+  imagePath?: string;
   tags?: string[];
 }
 

@@ -89,7 +89,19 @@ export async function playWordAudio(
   word: string,
   fallbackText?: string,
   speed: AudioSpeed = 1.0,
+  audioPath?: string | null,
 ): Promise<void> {
+  const localFile = audioPath?.trim();
+  if (localFile) {
+    try {
+      const bytes = await invokeCmd<number[]>("read_media_bytes", { filename: localFile });
+      await playAudioBytes(bytes, speed);
+      return;
+    } catch {
+      // Fall through to TTS if local media file is missing or unreadable
+    }
+  }
+
   const target = word.trim();
   if (!target) return;
 

@@ -158,8 +158,10 @@ export const en: Record<TranslationKey, string> = {
 
   "import.title": "Bulk Vocabulary Import",
   "import.subtitle": "Supports Anki packages (.apkg) or tabular spreadsheets (.csv, .tsv).",
-  "import.dropzoneTitle": "Drag & drop a file or click to browse",
-  "import.dropzoneHint": "Supports .apkg, .csv, .tsv (UTF-8)",
+  "import.dropzoneTitle": "Drag & drop CSV/TSV or click to browse",
+  "import.dropzoneHint": "Supports .csv, .tsv (UTF-8) or small .apkg (<10MB)",
+  "import.pickApkg": "Import Anki (.apkg)",
+  "import.apkgLargeHint": "This .apkg file exceeds 10MB — please click \"Import Anki (.apkg)\" to stream directly from disk.",
   "import.downloadSample": "Download Sample CSV",
   "import.targetDeck": "Target Deck",
   "import.createNewDeck": "+ Create new deck",

@@ -376,6 +376,8 @@ mod tests {
                 meaning: "hùng hồn".into(),
                 example_sentence: None,
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )

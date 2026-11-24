@@ -60,7 +60,7 @@ fn build_backup_payload(conn: &Connection) -> AppResult<BackupPayload> {
     let notes = {
         let mut stmt = conn.prepare(
             "SELECT id, deck_id, note_type, word, ipa, meaning, example_sentence,
-                    collocations, tags, created_at, updated_at FROM notes",
+                    collocations, audio_path, image_path, tags, created_at, updated_at FROM notes",
         )?;
         let rows = stmt.query_map([], |r| row_to_note(r, 0))?;
         rows.collect::<Result<Vec<_>, _>>()?
@@ -243,13 +243,15 @@ fn apply_backup_payload(
         let collocs = serde_json::to_string(&n.collocations).unwrap_or_else(|_| "[]".into());
         let tags = serde_json::to_string(&n.tags).unwrap_or_else(|_| "[]".into());
         tx.execute(
-            "INSERT INTO notes (id, deck_id, note_type, word, ipa, meaning, example_sentence, collocations, tags, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+            "INSERT INTO notes (id, deck_id, note_type, word, ipa, meaning, example_sentence, collocations, audio_path, image_path, tags, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
              ON CONFLICT(id) DO UPDATE SET
                word = excluded.word, ipa = excluded.ipa, meaning = excluded.meaning,
                example_sentence = excluded.example_sentence, collocations = excluded.collocations,
+               audio_path = COALESCE(excluded.audio_path, notes.audio_path),
+               image_path = COALESCE(excluded.image_path, notes.image_path),
                tags = excluded.tags, updated_at = excluded.updated_at",
-            params![n.id, n.deck_id, n.note_type, n.word, n.ipa, n.meaning, n.example_sentence, collocs, tags, n.created_at, n.updated_at],
+            params![n.id, n.deck_id, n.note_type, n.word, n.ipa, n.meaning, n.example_sentence, collocs, n.audio_path, n.image_path, tags, n.created_at, n.updated_at],
         )?;
     }
 
@@ -376,6 +378,8 @@ mod tests {
                 meaning: "không thể tránh khỏi".into(),
                 example_sentence: None,
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )
@@ -431,6 +435,8 @@ mod tests {
                     meaning: "từ vựng mẫu để kiểm tra nén gzip".into(),
                     example_sentence: Some("This is an example sentence for gzip testing.".into()),
                     collocations: None,
+                    audio_path: None,
+                    image_path: None,
                     tags: None,
                 },
             )
@@ -477,6 +483,8 @@ mod tests {
                 meaning: "old_meaning".into(),
                 example_sentence: None,
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )
@@ -498,6 +506,8 @@ mod tests {
                 meaning: "newer_meaning_from_b".into(),
                 example_sentence: None,
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )
@@ -513,6 +523,8 @@ mod tests {
                 meaning: "from_a".into(),
                 example_sentence: None,
                 collocations: None,
+                audio_path: None,
+                image_path: None,
                 tags: None,
             },
         )

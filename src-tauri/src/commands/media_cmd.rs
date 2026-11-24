@@ -52,3 +52,13 @@ pub async fn preview_tts_provider(
 pub fn speak_system_tts(text: String, speed: Option<f64>) -> AppResult<()> {
     media::speak_with_os_tts(&text, speed.unwrap_or(1.0))
 }
+
+#[tauri::command]
+pub fn read_media_bytes(app: AppHandle, filename: String) -> AppResult<Vec<u8>> {
+    media::read_note_media_bytes(&app, &filename)
+}
+
+#[tauri::command]
+pub fn read_media_data_url(app: AppHandle, filename: String) -> AppResult<String> {
+    media::read_note_media_data_url(&app, &filename)
+}

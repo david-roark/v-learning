@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use reqwest::header::USER_AGENT;
 use tauri::{AppHandle, Manager};
 
@@ -40,6 +41,55 @@ fn audio_cache_path(app: &AppHandle, word: &str, scope: &str) -> AppResult<PathB
     fs::create_dir_all(&audio_dir).map_err(|e| AppError::Internal(e.to_string()))?;
 
     Ok(audio_dir.join(format!("{}.mp3", safe_cache_stem(word, scope))))
+}
+
+pub fn note_media_dir(app: &AppHandle) -> AppResult<PathBuf> {
+    let app_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let media_dir = app_dir.join("media");
+    fs::create_dir_all(&media_dir).map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(media_dir)
+}
+
+fn validate_media_filename(filename: &str) -> AppResult<&str> {
+    let trimmed = filename.trim();
+    if trimmed.is_empty()
+        || trimmed.contains("..")
+        || trimmed.contains('/')
+        || trimmed.contains('\\')
+        || trimmed.contains('\0')
+    {
+        return Err(AppError::Validation("Tên file media không hợp lệ".into()));
+    }
+    Ok(trimmed)
+}
+
+pub fn read_note_media_bytes(app: &AppHandle, filename: &str) -> AppResult<Vec<u8>> {
+    let valid = validate_media_filename(filename)?;
+    let path = note_media_dir(app)?.join(valid);
+    fs::read(&path).map_err(|_| AppError::NotFound("Không tìm thấy file media".into()))
+}
+
+pub fn read_note_media_data_url(app: &AppHandle, filename: &str) -> AppResult<String> {
+    let valid = validate_media_filename(filename)?;
+    let bytes = read_note_media_bytes(app, valid)?;
+    let ext = valid
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let mime = match ext.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "svg" => "image/svg+xml",
+        _ => "application/octet-stream",
+    };
+    let b64 = STANDARD.encode(bytes);
+    Ok(format!("data:{mime};base64,{b64}"))
 }
 
 fn google_tts_url(text: &str, voice: &str) -> String {
@@ -334,5 +384,30 @@ mod tests {
             ))
             .is_err()
         );
+    }
+
+    #[test]
+    fn validate_media_filename_rejects_traversal_and_invalid_names() {
+        assert_eq!(
+            validate_media_filename("abc12345_4000B4_1801.jpg").expect("valid jpg"),
+            "abc12345_4000B4_1801.jpg"
+        );
+        assert_eq!(
+            validate_media_filename("abc12345_aroma.mp3").expect("valid mp3"),
+            "abc12345_aroma.mp3"
+        );
+        for bad in [
+            "",
+            "   ",
+            "../secret.txt",
+            "sub/file.jpg",
+            "sub\\file.jpg",
+            "bad\0name.jpg",
+        ] {
+            assert!(
+                validate_media_filename(bad).is_err(),
+                "expected invalid filename error for {bad:?}"
+            );
+        }
     }
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, X } from "@lucide/svelte";
+  import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
+  import { CheckCircle2, Download, FileArchive, FileSpreadsheet, Loader2, Upload, X } from "@lucide/svelte";
   import { notesApi } from "$lib/features/card-editor/api";
   import { decksApi } from "$lib/features/decks/api";
   import Select from "$lib/shared/components/Select.svelte";
@@ -94,9 +95,44 @@
     URL.revokeObjectURL(url);
   }
 
+  async function handlePickApkgDialog() {
+    if (importing) return;
+    try {
+      const selected = await openFileDialog({
+        multiple: false,
+        filters: [{ name: "Anki Package", extensions: ["apkg"] }],
+      });
+      if (!selected || typeof selected !== "string") return;
+      importing = true;
+      const base = selected.split(/[\\/]/).pop() ?? "Imported Anki Deck";
+      const deckName = base.replace(/\.apkg$/i, "");
+      const report = await invokeCmd<ApkgImportReport>("import_apkg_from_path", {
+        path: selected,
+        deckName,
+      });
+      toast.success(
+        t("import.apkgSuccess", {
+          name: report.deckName,
+          imported: report.imported,
+          skipped: report.skipped,
+        }),
+      );
+      onImported();
+      onClose();
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      importing = false;
+    }
+  }
+
   async function processFile(file: File) {
     const lower = file.name.toLowerCase();
     if (lower.endsWith(".apkg")) {
+      if (file.size > 10 * 1024 * 1024) {
+        toast.warning(t("import.apkgLargeHint"));
+        return;
+      }
       importing = true;
       try {
         const buf = new Uint8Array(await file.arrayBuffer());
@@ -290,36 +326,52 @@
 
       <div class="flex-1 space-y-5 overflow-y-auto p-6">
         {#if csvRows.length === 0}
-          <label
-            ondragover={(e) => {
-              e.preventDefault();
-              dragging = true;
-            }}
-            ondragleave={() => (dragging = false)}
-            ondrop={handleDrop}
-            class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition {dragging
-              ? 'border-primary bg-primary-soft'
-              : 'border-line bg-subtle hover:border-primary/50'}"
-          >
-            <div
-              class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary"
+          <div class="space-y-3">
+            <button
+              type="button"
+              disabled={importing}
+              onclick={handlePickApkgDialog}
+              class="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3.5 text-xs font-bold text-primary-fg shadow-card transition hover:bg-primary-hover disabled:opacity-50"
             >
               {#if importing}
-                <Loader2 class="h-6 w-6 animate-spin" />
+                <Loader2 class="h-4 w-4 animate-spin" />
               {:else}
-                <Upload class="h-6 w-6" />
+                <FileArchive class="h-4 w-4" />
               {/if}
-            </div>
-            <p class="text-sm font-bold text-ink">{t("import.dropzoneTitle")}</p>
-            <p class="mt-1 text-xs text-muted">{t("import.dropzoneHint")}</p>
-            <input
-              type="file"
-              accept=".apkg,.csv,.tsv,.txt"
-              onchange={handleFileInput}
-              disabled={importing}
-              class="hidden"
-            />
-          </label>
+              {t("import.pickApkg")}
+            </button>
+
+            <label
+              ondragover={(e) => {
+                e.preventDefault();
+                dragging = true;
+              }}
+              ondragleave={() => (dragging = false)}
+              ondrop={handleDrop}
+              class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition {dragging
+                ? 'border-primary bg-primary-soft'
+                : 'border-line bg-subtle hover:border-primary/50'}"
+            >
+              <div
+                class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary"
+              >
+                {#if importing}
+                  <Loader2 class="h-6 w-6 animate-spin" />
+                {:else}
+                  <Upload class="h-6 w-6" />
+                {/if}
+              </div>
+              <p class="text-sm font-bold text-ink">{t("import.dropzoneTitle")}</p>
+              <p class="mt-1 text-xs text-muted">{t("import.dropzoneHint")}</p>
+              <input
+                type="file"
+                accept=".apkg,.csv,.tsv,.txt"
+                onchange={handleFileInput}
+                disabled={importing}
+                class="hidden"
+              />
+            </label>
+          </div>
         {:else}
           <div
             class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-subtle px-4 py-2.5"
