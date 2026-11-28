@@ -4,6 +4,7 @@
     BookOpen,
     CheckCircle2,
     List,
+    Pencil,
     Play,
     Plus,
     Search,
@@ -17,11 +18,13 @@
     onStudy: (deck: DeckWithStats) => void;
     onAddCard: (deck: DeckWithStats) => void;
     onManageNotes: (deck: DeckWithStats) => void;
+    onEditDeck: (deck: DeckWithStats) => void;
     onDelete: (deck: DeckWithStats) => void;
     onCreateDeck: () => void;
   }
 
-  let { decks, onStudy, onAddCard, onManageNotes, onDelete, onCreateDeck }: Props = $props();
+  let { decks, onStudy, onAddCard, onManageNotes, onEditDeck, onDelete, onCreateDeck }: Props =
+    $props();
 
   let searchQuery = $state("");
   let onlyDue = $state(false);
@@ -136,14 +139,24 @@
                 {/if}
               </div>
 
-              <button
-                type="button"
-                onclick={() => (confirmDeleteTarget = deck)}
-                title={t("common.delete")}
-                class="shrink-0 rounded-lg p-1.5 text-subtle-ink opacity-70 transition hover:bg-coral-soft hover:text-coral group-hover:opacity-100"
-              >
-                <Trash2 class="h-3.5 w-3.5" />
-              </button>
+              <div class="flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  onclick={() => onEditDeck(deck)}
+                  title={t("common.edit")}
+                  class="rounded-lg p-1.5 text-subtle-ink opacity-70 transition hover:bg-subtle hover:text-ink group-hover:opacity-100"
+                >
+                  <Pencil class="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onclick={() => (confirmDeleteTarget = deck)}
+                  title={t("common.delete")}
+                  class="rounded-lg p-1.5 text-subtle-ink opacity-70 transition hover:bg-coral-soft hover:text-coral group-hover:opacity-100"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
 
             <!-- Stats Ribbon -->

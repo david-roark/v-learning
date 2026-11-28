@@ -40,6 +40,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             deck_cmd::list_decks,
             deck_cmd::create_deck,
+            deck_cmd::update_deck,
             deck_cmd::delete_deck,
             note_cmd::list_notes,
             note_cmd::create_note,

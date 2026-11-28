@@ -3,15 +3,17 @@
   import { appearance } from "$lib/features/appearance/appearance.svelte";
   import { t } from "$lib/shared/i18n/i18n.svelte";
   import { toast } from "$lib/shared/toast.svelte";
+  import type { DeckWithStats } from "$lib/shared/types";
   import { decksApi } from "../api";
 
   interface Props {
     open: boolean;
+    editDeck?: DeckWithStats | null;
     onClose: () => void;
     onCreated: () => void;
   }
 
-  let { open, onClose, onCreated }: Props = $props();
+  let { open, editDeck = null, onClose, onCreated }: Props = $props();
 
   let name = $state("");
   let description = $state("");
@@ -20,7 +22,14 @@
   let saving = $state(false);
 
   $effect(() => {
-    if (open) {
+    if (open && editDeck) {
+      name = editDeck.name;
+      description = editDeck.description ?? "";
+      newCardsPerDay = editDeck.newCardsPerDay;
+      desiredRetention = Math.round(editDeck.desiredRetention * 100);
+    } else if (open) {
+      name = "";
+      description = "";
       newCardsPerDay = appearance.defaultNewCardsPerDay;
       desiredRetention = appearance.defaultDesiredRetention;
     }
@@ -35,15 +44,26 @@
 
     saving = true;
     try {
-      await decksApi.create({
-        name: name.trim(),
-        description: description.trim() || undefined,
-        newCardsPerDay,
-        desiredRetention: desiredRetention / 100,
-      });
+      if (editDeck) {
+        await decksApi.update({
+          id: editDeck.id,
+          name: name.trim(),
+          description: description.trim() || undefined,
+          newCardsPerDay,
+          desiredRetention: desiredRetention / 100,
+        });
+        toast.success(t("decks.updatedToast"));
+      } else {
+        await decksApi.create({
+          name: name.trim(),
+          description: description.trim() || undefined,
+          newCardsPerDay,
+          desiredRetention: desiredRetention / 100,
+        });
+        toast.success(t("decks.createBtn"));
+      }
       name = "";
       description = "";
-      toast.success(t("decks.createBtn"));
       onCreated();
       onClose();
     } catch (err) {
@@ -68,7 +88,9 @@
       class="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-popover"
     >
       <div class="mb-5 flex items-center justify-between">
-        <h2 class="text-lg font-bold text-ink">{t("decks.createTitle")}</h2>
+        <h2 class="text-lg font-bold text-ink">
+          {editDeck ? t("decks.editTitle") : t("decks.createTitle")}
+        </h2>
         <button
           type="button"
           onclick={onClose}
@@ -147,7 +169,11 @@
             disabled={saving}
             class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
           >
-            {saving ? t("decks.creating") : t("decks.createBtn")}
+            {saving
+              ? t("common.saving")
+              : editDeck
+                ? t("decks.saveBtn")
+                : t("decks.createBtn")}
           </button>
         </div>
       </form>

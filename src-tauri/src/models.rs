@@ -34,6 +34,16 @@ pub struct CreateDeckInput {
     pub desired_retention: Option<f64>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateDeckInput {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub new_cards_per_day: Option<i64>,
+    pub desired_retention: Option<f64>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Note {

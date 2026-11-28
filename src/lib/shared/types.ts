@@ -20,6 +20,14 @@ export interface CreateDeckInput {
   desiredRetention?: number;
 }
 
+export interface UpdateDeckInput {
+  id: string;
+  name: string;
+  description?: string;
+  newCardsPerDay?: number;
+  desiredRetention?: number;
+}
+
 export type NoteType = "vocab" | "cloze";
 
 export type FlashcardStudyMode = "recognition" | "reverse" | "typing" | "listening";

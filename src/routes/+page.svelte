@@ -34,6 +34,7 @@
   let readerFocusMode = $state(false);
 
   let showDeckModal = $state(false);
+  let editingDeck = $state<DeckWithStats | null>(null);
   let showImportModal = $state(false);
   let showQuickSearch = $state(false);
   let quickSearchQuery = $state("");
@@ -274,6 +275,7 @@
                     onStudy={(deck) => (activeDeck = deck)}
                     onAddCard={(deck) => (addCardTarget = deck)}
                     onManageNotes={(deck) => (managingDeck = deck)}
+                    onEditDeck={(deck) => (editingDeck = deck)}
                     onDelete={handleDeleteDeck}
                     onCreateDeck={() => (showDeckModal = true)}
                   />
@@ -379,8 +381,12 @@
 {/if}
 
 <DeckModal
-  open={showDeckModal}
-  onClose={() => (showDeckModal = false)}
+  open={showDeckModal || editingDeck !== null}
+  editDeck={editingDeck}
+  onClose={() => {
+    showDeckModal = false;
+    editingDeck = null;
+  }}
   onCreated={refreshDashboard}
 />
 

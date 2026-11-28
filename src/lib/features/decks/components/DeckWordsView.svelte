@@ -187,22 +187,22 @@
 <div class="space-y-4">
   <!-- Breadcrumb & Header -->
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
+    <div class="flex min-w-0 items-center gap-3">
       <button
         type="button"
         onclick={onBack}
-        class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink shadow-xs hover:bg-subtle"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink shadow-xs hover:bg-subtle"
       >
         <ArrowLeft class="h-3.5 w-3.5" />
         {t("common.back")}
       </button>
-      <div>
+      <div class="min-w-0">
         <div class="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-          <span>{t("nav.decks")}</span>
+          <span class="shrink-0">{t("nav.decks")}</span>
           <span>/</span>
-          <span class="text-primary">{deck.name}</span>
+          <span class="truncate text-primary">{deck.name}</span>
         </div>
-        <h1 class="text-xl font-extrabold text-ink sm:text-2xl">
+        <h1 class="truncate text-xl font-extrabold text-ink sm:text-2xl">
           {t("notes.managerTitle", { name: deck.name })}
         </h1>
       </div>
@@ -304,8 +304,8 @@
   </div>
 
   <!-- Split List + Inspector -->
-  <div class="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-    <div class="space-y-2 rounded-2xl border border-line bg-surface p-4 shadow-card">
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+    <div class="min-w-0 space-y-2 overflow-hidden rounded-2xl border border-line bg-surface p-4 shadow-card">
       {#if pagedNotes.length > 0}
         <label class="flex cursor-pointer items-center gap-2 px-2 pb-1 text-xs font-semibold text-muted">
           <input
@@ -341,12 +341,12 @@
             <button
               type="button"
               onclick={() => (selectedNote = note)}
-              class="min-w-0 flex-1 text-left"
+              class="min-w-0 flex-1 overflow-hidden text-left"
             >
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-bold text-ink">{note.word}</span>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="max-w-full truncate text-sm font-bold text-ink">{note.word}</span>
                 {#if note.ipa}
-                  <span class="font-mono text-[11px] text-primary">{note.ipa}</span>
+                  <span class="max-w-full truncate font-mono text-[11px] text-primary">{note.ipa}</span>
                 {/if}
                 {#each note.tags ?? [] as tg (tg)}
                   <span class="rounded bg-subtle px-1.5 py-0.5 text-[10px] font-medium text-muted">
@@ -412,7 +412,9 @@
     </div>
 
     <!-- Detail Inspector -->
-    <div class="hidden rounded-2xl border border-line bg-surface p-5 shadow-card lg:block">
+    <div
+      class="min-w-0 overflow-hidden break-words rounded-2xl border border-line bg-surface p-5 shadow-card lg:sticky lg:top-4 lg:self-start"
+    >
       {#if selectedNote}
         <div class="space-y-4">
           <div class="flex items-start justify-between gap-2">
