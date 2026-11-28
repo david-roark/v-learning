@@ -302,6 +302,8 @@ export const vi = {
   "reader.nextSentence": "Câu tiếp theo",
   "reader.openOnYoutube": "Mở trên YouTube",
   "reader.chapters": "Danh sách chương",
+  "reader.findInDoc": "Tìm trong bài (Ctrl+F)",
+  "reader.findPlaceholder": "Tìm từ hoặc cụm từ...",
   "reader.quickLookupTitle": "Tra cứu nhanh",
   "reader.quickSave": "Lưu nhanh",
   "reader.detailAndEdit": "Chi tiết & Sửa",

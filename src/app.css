@@ -371,3 +371,24 @@
   color: var(--text-subtle);
   pointer-events: none;
 }
+
+.reader-find-hit {
+  background-color: rgba(250, 204, 21, 0.42);
+  border-radius: 3px;
+}
+
+.reader-find-active {
+  background-color: rgba(245, 158, 11, 0.72) !important;
+  outline: 2px solid var(--primary);
+  border-radius: 3px;
+}
+
+::highlight(reader-find) {
+  background-color: rgba(250, 204, 21, 0.45);
+  color: inherit;
+}
+
+::highlight(reader-find-active) {
+  background-color: rgba(245, 158, 11, 0.78);
+  color: inherit;
+}

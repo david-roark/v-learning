@@ -304,6 +304,8 @@ export const en: Record<TranslationKey, string> = {
   "reader.nextSentence": "Next sentence",
   "reader.openOnYoutube": "Open on YouTube",
   "reader.chapters": "Chapters",
+  "reader.findInDoc": "Find in document (Ctrl+F)",
+  "reader.findPlaceholder": "Find word or phrase...",
   "reader.quickLookupTitle": "Quick Lookup",
   "reader.quickSave": "Quick Save",
   "reader.detailAndEdit": "Details & Edit",

@@ -2,8 +2,10 @@
   import {
     ArrowLeft,
     Bookmark,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
+    ChevronUp,
     ClipboardPaste,
     Globe,
     Loader2,
@@ -13,6 +15,7 @@
     Search,
     Upload,
     Volume2,
+    X,
     ZoomIn,
     ZoomOut,
   } from "@lucide/svelte";
@@ -28,6 +31,13 @@
   import { invokeCmd } from "$lib/shared/tauri";
   import { toast } from "$lib/shared/toast.svelte";
   import type { DeckWithStats, DictionaryEntry } from "$lib/shared/types";
+  import {
+    applyCssHighlights,
+    clearCssHighlights,
+    collectMatchRanges,
+    scrollRangeIntoView,
+    supportsCssHighlights,
+  } from "./findInDoc";
   import { openPdfSession, type BookSection, type PdfFitMode, type PdfSession } from "./pdfParser";
   import ReaderHome from "./ReaderHome.svelte";
   import {
@@ -126,6 +136,13 @@
   let lookupOpen = $state(false);
   let lookupAnchor = $state<LookupAnchorRect | null>(null);
 
+  let showFindBar = $state(false);
+  let findQuery = $state("");
+  let findInputEl = $state<HTMLInputElement | null>(null);
+  let findRanges = $state<Range[]>([]);
+  let findFallbackEls = $state<HTMLElement[]>([]);
+  let findMatchIndex = $state(0);
+
   $effect(() => {
     if (!selectedDeckId && decks.length > 0) {
       selectedDeckId = decks[0].id;
@@ -173,7 +190,87 @@
     lookupResult = null;
     lookupOpen = false;
     lookupAnchor = null;
+    closeFindBar();
   }
+
+  function clearFindHighlights() {
+    clearCssHighlights();
+    for (const el of findFallbackEls) {
+      el.classList.remove("reader-find-hit", "reader-find-active");
+    }
+    findRanges = [];
+    findFallbackEls = [];
+    findMatchIndex = 0;
+  }
+
+  function closeFindBar() {
+    showFindBar = false;
+    findQuery = "";
+    clearFindHighlights();
+  }
+
+  function openFindBar() {
+    showFindBar = true;
+    setTimeout(() => {
+      findInputEl?.focus();
+      findInputEl?.select();
+    }, 10);
+  }
+
+  function stepFindMatch(delta: -1 | 1) {
+    if (findRanges.length === 0) return;
+    const prevIdx = findMatchIndex;
+    findMatchIndex = (findMatchIndex + delta + findRanges.length) % findRanges.length;
+    if (supportsCssHighlights()) {
+      applyCssHighlights(findRanges, findMatchIndex);
+    } else {
+      findFallbackEls[prevIdx]?.classList.remove("reader-find-active");
+      findFallbackEls[findMatchIndex]?.classList.add("reader-find-active");
+    }
+    scrollRangeIntoView(findRanges[findMatchIndex]);
+  }
+
+  $effect(() => {
+    const q = findQuery.trim();
+    const active = showFindBar && !editing && hasActiveContent;
+    void sectionIndex;
+    void pdfPageNum;
+    void youtubeId;
+
+    untrack(() => clearFindHighlights());
+    if (!active || q.length < 2) return;
+
+    const timer = setTimeout(() => {
+      const root = pdfSession ? pdfTextLayer : youtubeId ? youtubeContainer : textContainer;
+      if (!root) return;
+
+      const ranges = collectMatchRanges(root, q, 400);
+      findRanges = ranges;
+      findMatchIndex = 0;
+
+      if (supportsCssHighlights()) {
+        applyCssHighlights(ranges, 0);
+      } else {
+        const els: HTMLElement[] = [];
+        for (const r of ranges) {
+          const el =
+            r.startContainer instanceof Element
+              ? r.startContainer
+              : r.startContainer.parentElement;
+          if (el instanceof HTMLElement) {
+            el.classList.add("reader-find-hit");
+            els.push(el);
+          }
+        }
+        if (els[0]) els[0].classList.add("reader-find-active");
+        findFallbackEls = els;
+      }
+
+      scrollRangeIntoView(ranges[0]);
+    }, 180);
+
+    return () => clearTimeout(timer);
+  });
 
   function loadPdfPage(pageNum: number) {
     if (!pdfSession || pageNum < 1 || pageNum > pdfSession.numPages) return;
@@ -313,7 +410,18 @@
   }
 
   function handleReaderKeydown(e: KeyboardEvent) {
-    if (!readerRoot || readerRoot.offsetParent === null || editing || totalItems === 0) return;
+    if (!readerRoot || readerRoot.offsetParent === null || editing) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && hasActiveContent) {
+      e.preventDefault();
+      openFindBar();
+      return;
+    }
+    if (showFindBar && e.key === "Escape") {
+      e.preventDefault();
+      closeFindBar();
+      return;
+    }
+    if (totalItems === 0) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === "ArrowLeft" && currentPos > 0) {
       e.preventDefault();
@@ -972,6 +1080,17 @@
             </button>
             <button
               type="button"
+              onclick={() => (showFindBar ? closeFindBar() : openFindBar())}
+              title={t("reader.findInDoc")}
+              class="rounded-xl border p-1.5 transition {showFindBar
+                ? 'border-primary/40 bg-primary-soft text-primary'
+                : 'border-line bg-subtle text-muted hover:text-ink'}"
+            >
+              <Search class="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
               onclick={() => (showCapturedPanel = !showCapturedPanel)}
               class="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 font-semibold transition {showCapturedPanel
                 ? 'border-teal/40 bg-teal-soft text-teal'
@@ -1038,6 +1157,54 @@
           </div>
         </div>
       </div>
+
+      {#if showFindBar && !editing}
+        <div
+          class="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-surface px-3 py-2 text-xs shadow-card"
+        >
+          <Search class="h-3.5 w-3.5 shrink-0 text-primary" />
+          <input
+            bind:this={findInputEl}
+            type="text"
+            bind:value={findQuery}
+            placeholder={t("reader.findPlaceholder")}
+            onkeydown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                stepFindMatch(e.shiftKey ? -1 : 1);
+              }
+            }}
+            class="min-w-40 flex-1 bg-transparent text-xs text-ink placeholder-subtle-ink focus:outline-none"
+          />
+          <span class="font-mono text-[11px] text-muted">
+            {findRanges.length > 0 ? `${findMatchIndex + 1} / ${findRanges.length}` : "0 / 0"}
+          </span>
+          <button
+            type="button"
+            disabled={findRanges.length === 0}
+            onclick={() => stepFindMatch(-1)}
+            class="rounded-lg border border-line bg-subtle p-1 text-ink hover:bg-primary-soft disabled:opacity-40"
+          >
+            <ChevronUp class="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={findRanges.length === 0}
+            onclick={() => stepFindMatch(1)}
+            class="rounded-lg border border-line bg-subtle p-1 text-ink hover:bg-primary-soft disabled:opacity-40"
+          >
+            <ChevronDown class="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onclick={closeFindBar}
+            title={t("common.close")}
+            class="rounded-lg p-1 text-muted hover:bg-subtle hover:text-ink"
+          >
+            <X class="h-3.5 w-3.5" />
+          </button>
+        </div>
+      {/if}
 
       {#if showUrlBar}
         <form
