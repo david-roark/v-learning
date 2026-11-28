@@ -21,3 +21,8 @@ vite.config.ts.timestamp-*
 scripts/dict-builder/cache/
 scripts/dict-builder/dist/
 scripts/dict-builder/__pycache__/
+
+# Local design references
+stitch_v_learning_design_system/
+stitch_v_learning_design_system.zip
+v-learning-final-design-package.zip

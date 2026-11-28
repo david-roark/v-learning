@@ -10,8 +10,10 @@
 
 - **Bộ thẻ & Ôn tập thông minh (FSRS):**
   - Lập lịch ôn tập theo thuật toán **FSRS**, thống kê tiến độ hàng ngày, chuỗi ngày học (streak) và dự báo thẻ đến hạn.
-  - Hỗ trợ **Import `.apkg`** từ Anki, sao lưu/khôi phục JSON và đồng bộ **WebDAV**.
+  - Hỗ trợ **Import CSV/TSV & `.apkg`** từ Anki (tự động trích xuất **ảnh & `.mp3` offline**), sao lưu/khôi phục JSON và đồng bộ **WebDAV / Google Drive**.
   - Tích hợp **Dictation** (chính tả), **Shadowing** và **AI Practice** (Gemini, OpenAI, Ollama hoặc endpoint tương thích OpenAI).
+- **Giao diện công thái học & Đa ngôn ngữ:**
+  - Hệ thống **6 theme** (`Default Indigo`, `Warm Sepia`, `Forest & Pine`, `Lavender Dusk`, `Dark Slate`, `Midnight OLED`), hỗ trợ song ngữ **Tiếng Việt / English**.
 - **Từ điển Offline & Online:**
   - Tra cứu tức thì trên gói từ điển SQLite **FTS5** tách riêng (`dict.db`), tự nhận diện biến thể từ (`ran → run`, `colour → color`), IPA US/UK, collocations, từ đồng nghĩa/trái nghĩa.
   - Tự động bổ sung từ nguồn online khi cần và lưu trực tiếp thành flashcard.
@@ -33,6 +35,13 @@
 - **Frontend:** Svelte 5, SvelteKit (`@sveltejs/adapter-static`), TypeScript (`strict`), Tailwind CSS v4, `pdfjs-dist`
 - **Backend:** Tauri v2, Rust, `rusqlite` (SQLite bundled + FTS5), `fsrs`, `reqwest`
 - **Data Pipeline:** Python (`scripts/dict-builder`) đóng gói từ điển offline nén Zstandard (`.db.zst`)
+
+---
+
+## Tài liệu thiết kế & phát triển
+
+- **[DESIGN.md](DESIGN.md):** Đặc tả Design System, bộ token 6 theme, hệ màu FSRS, typography và bản đồ màn hình.
+- **[AGENTS.md](AGENTS.md):** Quy chuẩn kiến trúc, nguyên tắc code Frontend/Rust, bảo mật media offline và quy trình kiểm thử cho cộng tác viên & AI agents.
 
 ---
 
