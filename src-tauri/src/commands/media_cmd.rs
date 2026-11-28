@@ -62,3 +62,42 @@ pub fn read_media_bytes(app: AppHandle, filename: String) -> AppResult<Vec<u8>> 
 pub fn read_media_data_url(app: AppHandle, filename: String) -> AppResult<String> {
     media::read_note_media_data_url(&app, &filename)
 }
+
+#[tauri::command]
+pub fn save_note_media(app: AppHandle, ext: String, bytes: Vec<u8>) -> AppResult<String> {
+    media::save_note_media(&app, &ext, &bytes)
+}
+
+#[tauri::command]
+pub fn start_mic_recording(mic: State<'_, media::MicRecorderState>) -> AppResult<()> {
+    media::start_mic_recording(&mic)
+}
+
+#[tauri::command]
+pub fn stop_mic_recording(
+    mic: State<'_, media::MicRecorderState>,
+) -> AppResult<media::RecordedAudioClip> {
+    media::stop_mic_recording(&mic)
+}
+
+#[tauri::command]
+pub fn get_media_storage_stats(
+    app: AppHandle,
+    db: State<'_, DbState>,
+) -> AppResult<media::MediaStorageStats> {
+    let conn =
+        db.0.lock()
+            .map_err(|_| AppError::Internal("Database lock poisoned".into()))?;
+    media::inspect_media_storage(&app, &conn)
+}
+
+#[tauri::command]
+pub fn cleanup_orphan_media(
+    app: AppHandle,
+    db: State<'_, DbState>,
+) -> AppResult<media::MediaCleanupReport> {
+    let conn =
+        db.0.lock()
+            .map_err(|_| AppError::Internal("Database lock poisoned".into()))?;
+    media::cleanup_orphan_media(&app, &conn)
+}

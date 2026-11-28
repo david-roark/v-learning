@@ -34,6 +34,7 @@ pub fn run() {
             let dict_pack_state = db::init_dict_pack_db(app.handle())?;
             app.manage(dict_pack_state);
             app.manage(sync::gdrive::PendingGoogleOAuth::default());
+            app.manage(media::MicRecorderState::default());
             desktop::setup_desktop_features(app.handle())?;
             Ok(())
         })
@@ -65,6 +66,11 @@ pub fn run() {
             media_cmd::speak_system_tts,
             media_cmd::read_media_bytes,
             media_cmd::read_media_data_url,
+            media_cmd::save_note_media,
+            media_cmd::start_mic_recording,
+            media_cmd::stop_mic_recording,
+            media_cmd::get_media_storage_stats,
+            media_cmd::cleanup_orphan_media,
             media_cmd::get_tts_settings,
             media_cmd::save_tts_settings,
             desktop::read_clipboard_text,

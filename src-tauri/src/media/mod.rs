@@ -1,8 +1,12 @@
+use std::collections::HashSet;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use reqwest::header::USER_AGENT;
+use rusqlite::Connection;
 use tauri::{AppHandle, Manager};
 
 use crate::dictionary::{self, percent_encode_query};
@@ -90,6 +94,259 @@ pub fn read_note_media_data_url(app: &AppHandle, filename: &str) -> AppResult<St
     };
     let b64 = STANDARD.encode(bytes);
     Ok(format!("data:{mime};base64,{b64}"))
+}
+
+const MAX_NOTE_MEDIA_BYTES: usize = 10 * 1024 * 1024;
+
+pub fn save_note_media(app: &AppHandle, ext: &str, bytes: &[u8]) -> AppResult<String> {
+    if bytes.is_empty() {
+        return Err(AppError::Validation("File media trống".into()));
+    }
+    if bytes.len() > MAX_NOTE_MEDIA_BYTES {
+        return Err(AppError::Validation(
+            "File media vượt quá giới hạn 10MB".into(),
+        ));
+    }
+    let clean_ext = ext.trim().trim_start_matches('.').to_ascii_lowercase();
+    let allowed = matches!(
+        clean_ext.as_str(),
+        "jpg" | "jpeg" | "png" | "webp" | "gif" | "mp3" | "webm" | "ogg" | "m4a" | "wav"
+    );
+    if !allowed {
+        return Err(AppError::Validation(format!(
+            "Định dạng media không được hỗ trợ: {clean_ext}"
+        )));
+    }
+
+    let filename = format!("user_{}.{}", uuid::Uuid::new_v4().simple(), clean_ext);
+    let dest = note_media_dir(app)?.join(&filename);
+    fs::write(&dest, bytes).map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(filename)
+}
+
+pub struct ActiveRecording {
+    child: Child,
+    wav_path: PathBuf,
+}
+
+#[derive(Default)]
+pub struct MicRecorderState(pub Mutex<Option<ActiveRecording>>);
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordedAudioClip {
+    pub bytes: Vec<u8>,
+    pub ext: String,
+}
+
+pub fn start_mic_recording(state: &MicRecorderState) -> AppResult<()> {
+    let mut guard = state
+        .0
+        .lock()
+        .map_err(|_| AppError::Internal("Mic lock poisoned".into()))?;
+    if let Some(mut prev) = guard.take() {
+        let _ = prev.child.kill();
+        let _ = prev.child.wait();
+        let _ = fs::remove_file(&prev.wav_path);
+    }
+
+    let wav_path =
+        std::env::temp_dir().join(format!("vlearning_mic_{}.wav", uuid::Uuid::new_v4().simple()));
+
+    #[cfg(target_os = "linux")]
+    let child = Command::new("pw-record")
+        .args(["--rate", "24000", "--channels", "1", "--format", "s16"])
+        .arg(&wav_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .or_else(|_| {
+            Command::new("arecord")
+                .args(["-f", "S16_LE", "-r", "24000", "-c", "1", "-t", "wav"])
+                .arg(&wav_path)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+        })
+        .map_err(|e| {
+            AppError::Internal(format!(
+                "Không thể khởi động trình ghi âm (cần pw-record hoặc arecord): {e}"
+            ))
+        })?;
+
+    #[cfg(not(target_os = "linux"))]
+    let child: Child = {
+        let _ = &wav_path;
+        return Err(AppError::Internal(
+            "Không thể truy cập micro từ trình duyệt trên hệ điều hành này".into(),
+        ));
+    };
+
+    *guard = Some(ActiveRecording { child, wav_path });
+    Ok(())
+}
+
+pub fn stop_mic_recording(state: &MicRecorderState) -> AppResult<RecordedAudioClip> {
+    let mut active = {
+        let mut guard = state
+            .0
+            .lock()
+            .map_err(|_| AppError::Internal("Mic lock poisoned".into()))?;
+        guard
+            .take()
+            .ok_or_else(|| AppError::Validation("Không có phiên ghi âm nào đang chạy".into()))?
+    };
+
+    #[cfg(target_os = "linux")]
+    {
+        let pid = active.child.id().to_string();
+        let _ = Command::new("kill").args(["-INT", &pid]).status();
+    }
+    let _ = active.child.wait();
+
+    if !active.wav_path.exists() {
+        return Err(AppError::Internal("Không thu được dữ liệu âm thanh".into()));
+    }
+
+    let webm_path = active.wav_path.with_extension("webm");
+    let compressed = Command::new("ffmpeg")
+        .args(["-y", "-i"])
+        .arg(&active.wav_path)
+        .args(["-c:a", "libopus", "-b:a", "32k", "-ac", "1"])
+        .arg(&webm_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success() && webm_path.exists());
+
+    let result = if compressed {
+        let bytes = fs::read(&webm_path).map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(RecordedAudioClip {
+            bytes,
+            ext: "webm".into(),
+        })
+    } else {
+        let bytes = fs::read(&active.wav_path).map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(RecordedAudioClip {
+            bytes,
+            ext: "wav".into(),
+        })
+    };
+
+    let _ = fs::remove_file(&active.wav_path);
+    let _ = fs::remove_file(&webm_path);
+    result
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaStorageStats {
+    pub media_dir: String,
+    pub total_files: i64,
+    pub total_bytes: u64,
+    pub orphan_files: i64,
+    pub orphan_bytes: u64,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaCleanupReport {
+    pub deleted_files: i64,
+    pub freed_bytes: u64,
+}
+
+fn collect_referenced_media(conn: &Connection) -> AppResult<HashSet<String>> {
+    let mut set = HashSet::new();
+    let mut stmt = conn.prepare(
+        "SELECT audio_path, image_path FROM notes WHERE audio_path IS NOT NULL OR image_path IS NOT NULL",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok((row.get::<_, Option<String>>(0)?, row.get::<_, Option<String>>(1)?))
+    })?;
+    for row in rows {
+        let (audio, image) = row?;
+        if let Some(a) = audio.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+            set.insert(a);
+        }
+        if let Some(i) = image.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+            set.insert(i);
+        }
+    }
+    Ok(set)
+}
+
+fn scan_media_dir_with_refs(
+    dir: &Path,
+    referenced: &HashSet<String>,
+) -> AppResult<(MediaStorageStats, Vec<(PathBuf, u64)>)> {
+    let mut stats = MediaStorageStats {
+        media_dir: dir.to_string_lossy().into_owned(),
+        total_files: 0,
+        total_bytes: 0,
+        orphan_files: 0,
+        orphan_bytes: 0,
+    };
+    let mut orphan_paths = Vec::new();
+    if !dir.exists() {
+        return Ok((stats, orphan_paths));
+    }
+
+    for entry in fs::read_dir(dir).map_err(|e| AppError::Internal(e.to_string()))? {
+        let Ok(entry) = entry else { continue };
+        let Ok(ft) = entry.file_type() else { continue };
+        // Never follow symlinks or recurse into directories
+        if !ft.is_file() {
+            continue;
+        }
+        let Some(name) = entry.file_name().to_str().map(str::to_string) else {
+            continue;
+        };
+        if validate_media_filename(&name).is_err() {
+            continue;
+        }
+        let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+        stats.total_files += 1;
+        stats.total_bytes += size;
+        if !referenced.contains(&name) {
+            stats.orphan_files += 1;
+            stats.orphan_bytes += size;
+            orphan_paths.push((entry.path(), size));
+        }
+    }
+
+    Ok((stats, orphan_paths))
+}
+
+pub fn inspect_media_storage(app: &AppHandle, conn: &Connection) -> AppResult<MediaStorageStats> {
+    let dir = note_media_dir(app)?;
+    let refs = collect_referenced_media(conn)?;
+    let (stats, _) = scan_media_dir_with_refs(&dir, &refs)?;
+    Ok(stats)
+}
+
+pub fn cleanup_orphan_media_in_dir(dir: &Path, conn: &Connection) -> AppResult<MediaCleanupReport> {
+    let refs = collect_referenced_media(conn)?;
+    let (_, orphan_paths) = scan_media_dir_with_refs(dir, &refs)?;
+    let mut deleted_files = 0_i64;
+    let mut freed_bytes = 0_u64;
+    for (path, size) in orphan_paths {
+        if fs::remove_file(&path).is_ok() {
+            deleted_files += 1;
+            freed_bytes += size;
+        }
+    }
+    Ok(MediaCleanupReport {
+        deleted_files,
+        freed_bytes,
+    })
+}
+
+pub fn cleanup_orphan_media(app: &AppHandle, conn: &Connection) -> AppResult<MediaCleanupReport> {
+    let dir = note_media_dir(app)?;
+    cleanup_orphan_media_in_dir(&dir, conn)
 }
 
 fn google_tts_url(text: &str, voice: &str) -> String {
@@ -409,5 +666,63 @@ mod tests {
                 "expected invalid filename error for {bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn scan_and_cleanup_only_deletes_unreferenced_regular_files_in_dir() {
+        let mut conn = crate::db::open_in_memory_for_test();
+        let deck = crate::db::deck_repo::create_deck(
+            &conn,
+            crate::models::CreateDeckInput {
+                name: "Test".into(),
+                description: None,
+                new_cards_per_day: None,
+                desired_retention: None,
+            },
+        )
+        .expect("deck");
+        crate::db::note_repo::create_note(
+            &mut conn,
+            crate::models::CreateNoteInput {
+                deck_id: deck.id,
+                note_type: "vocab".into(),
+                word: "aroma".into(),
+                ipa: None,
+                meaning: "mùi thơm".into(),
+                example_sentence: None,
+                collocations: None,
+                audio_path: Some("used.mp3".into()),
+                image_path: Some("used.webp".into()),
+                tags: None,
+            },
+        )
+        .expect("note");
+
+        let dir = std::env::temp_dir().join(format!(
+            "vlearning_media_cleanup_{}",
+            uuid::Uuid::new_v4().simple()
+        ));
+        let nested = dir.join("nested");
+        fs::create_dir_all(&nested).expect("mkdir");
+        fs::write(dir.join("used.mp3"), b"12345").expect("write used mp3");
+        fs::write(dir.join("used.webp"), b"123456").expect("write used webp");
+        fs::write(dir.join("orphan.jpg"), b"1234567890").expect("write orphan");
+        fs::write(nested.join("keep_nested.txt"), b"keep").expect("write nested");
+
+        let refs = collect_referenced_media(&conn).expect("refs");
+        let (stats, _) = scan_media_dir_with_refs(&dir, &refs).expect("scan");
+        assert_eq!(stats.total_files, 3);
+        assert_eq!(stats.orphan_files, 1);
+        assert_eq!(stats.orphan_bytes, 10);
+
+        let report = cleanup_orphan_media_in_dir(&dir, &conn).expect("cleanup");
+        assert_eq!(report.deleted_files, 1);
+        assert_eq!(report.freed_bytes, 10);
+        assert!(dir.join("used.mp3").exists());
+        assert!(dir.join("used.webp").exists());
+        assert!(!dir.join("orphan.jpg").exists());
+        assert!(nested.join("keep_nested.txt").exists());
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

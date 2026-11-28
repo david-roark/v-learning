@@ -21,10 +21,12 @@
     Scale,
     ShieldAlert,
     Sparkles,
+    Trash2,
     Upload,
     Volume2,
   } from "@lucide/svelte";
   import { onMount } from "svelte";
+  import { invokeCmd } from "$lib/shared/tauri";
   import { aiApi } from "$lib/features/ai-practice/api";
   import {
     appearance,
@@ -166,6 +168,15 @@
   let localBackups = $state<LocalBackupEntry[]>([]);
   let loadingBackupInfo = $state(false);
   let syncBusy = $state(false);
+  let mediaStats = $state<{
+    mediaDir: string;
+    totalFiles: number;
+    totalBytes: number;
+    orphanFiles: number;
+    orphanBytes: number;
+  } | null>(null);
+  let mediaBusy = $state(false);
+  let confirmCleanMedia = $state(false);
 
   // --- About State ---
   const REPO_URL = "https://github.com/david-roark/v-learning";
@@ -335,6 +346,44 @@
       localBackups = await syncApi.listLocalBackups();
     } catch {
       localBackups = [];
+    }
+  }
+
+  async function loadMediaStats() {
+    mediaBusy = true;
+    try {
+      mediaStats = await invokeCmd<{
+        mediaDir: string;
+        totalFiles: number;
+        totalBytes: number;
+        orphanFiles: number;
+        orphanBytes: number;
+      }>("get_media_storage_stats");
+    } catch {
+      mediaStats = null;
+    } finally {
+      mediaBusy = false;
+    }
+  }
+
+  async function handleCleanupMedia() {
+    confirmCleanMedia = false;
+    mediaBusy = true;
+    try {
+      const rep = await invokeCmd<{ deletedFiles: number; freedBytes: number }>(
+        "cleanup_orphan_media",
+      );
+      toast.success(
+        t("settings.media.cleanedToast", {
+          count: rep.deletedFiles,
+          size: formatBytes(rep.freedBytes),
+        }),
+      );
+      await loadMediaStats();
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      mediaBusy = false;
     }
   }
 
@@ -586,6 +635,7 @@
     void loadTtsSettings();
     void loadAiSettings();
     void loadSyncSettings();
+    void loadMediaStats();
     void getVersion()
       .then((v) => {
         appVersion = v;
@@ -1253,6 +1303,56 @@
             </div>
           </div>
 
+          <!-- Offline Media Storage Cleanup -->
+          <div class="space-y-3 rounded-2xl border border-line bg-surface p-5 shadow-card">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-xs font-bold tracking-wider text-ink uppercase">
+                  {t("settings.media.title")}
+                </h3>
+                <p class="mt-1 text-xs text-muted">
+                  {#if mediaStats}
+                    {t("settings.media.summary", {
+                      totalFiles: mediaStats.totalFiles,
+                      totalSize: formatBytes(mediaStats.totalBytes),
+                      orphanFiles: mediaStats.orphanFiles,
+                      orphanSize: formatBytes(mediaStats.orphanBytes),
+                    })}
+                  {:else}
+                    {t("common.loading")}
+                  {/if}
+                </p>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  disabled={mediaBusy}
+                  onclick={loadMediaStats}
+                  class="inline-flex items-center gap-1 rounded-xl border border-line bg-subtle px-3 py-1.5 text-xs font-semibold text-ink hover:border-primary/40 disabled:opacity-50"
+                >
+                  <RefreshCw class="h-3.5 w-3.5" />
+                  {t("settings.media.scan")}
+                </button>
+                <button
+                  type="button"
+                  disabled={mediaBusy || !mediaStats || mediaStats.orphanFiles === 0}
+                  onclick={() => (confirmCleanMedia = true)}
+                  class="inline-flex items-center gap-1.5 rounded-xl border border-coral/30 bg-coral-soft px-3 py-1.5 text-xs font-semibold text-coral hover:opacity-90 disabled:opacity-40"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                  {t("settings.media.clean")}
+                </button>
+              </div>
+            </div>
+            {#if mediaStats?.mediaDir}
+              <div
+                class="rounded-xl border border-line-subtle bg-subtle px-3 py-2 font-mono text-[11px] break-all text-muted select-all"
+              >
+                {t("settings.media.folderLabel")} {mediaStats.mediaDir}
+              </div>
+            {/if}
+          </div>
+
           <!-- WebDAV -->
           <div class="space-y-3 rounded-2xl border border-line bg-surface p-5 shadow-card">
             <h3 class="text-xs font-bold tracking-wider text-ink uppercase">
@@ -1375,3 +1475,51 @@
     </div>
   </div>
 </div>
+
+{#if confirmCleanMedia && mediaStats}
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+    role="presentation"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) confirmCleanMedia = false;
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      class="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-popover"
+    >
+      <div class="flex items-start gap-3">
+        <div class="rounded-xl bg-coral-soft p-2.5 text-coral">
+          <Trash2 class="h-5 w-5" />
+        </div>
+        <div class="flex-1">
+          <h3 class="text-base font-bold text-ink">{t("settings.media.confirmTitle")}</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-muted">
+            {t("settings.media.confirmDesc", {
+              count: mediaStats.orphanFiles,
+              size: formatBytes(mediaStats.orphanBytes),
+            })}
+          </p>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          onclick={() => (confirmCleanMedia = false)}
+          class="rounded-xl border border-line bg-surface px-4 py-2 text-xs font-semibold text-muted hover:bg-subtle hover:text-ink"
+        >
+          {t("common.cancel")}
+        </button>
+        <button
+          type="button"
+          disabled={mediaBusy}
+          onclick={handleCleanupMedia}
+          class="rounded-xl bg-coral px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+        >
+          {t("settings.media.confirmBtn")}
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}

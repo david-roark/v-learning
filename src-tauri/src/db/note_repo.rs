@@ -167,21 +167,37 @@ pub fn update_note(conn: &Connection, input: UpdateNoteInput) -> AppResult<()> {
     let tags_json =
         serde_json::to_string(&input.tags.unwrap_or_default()).unwrap_or_else(|_| "[]".into());
 
-    let audio_path = input
-        .audio_path
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
-    let image_path = input
-        .image_path
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
+    let (clear_audio, audio_path) = match input.audio_path {
+        None => (false, None),
+        Some(s) => {
+            let trimmed = s.trim().to_string();
+            if trimmed.is_empty() {
+                (true, None)
+            } else {
+                (false, Some(trimmed))
+            }
+        }
+    };
+    let (clear_image, image_path) = match input.image_path {
+        None => (false, None),
+        Some(s) => {
+            let trimmed = s.trim().to_string();
+            if trimmed.is_empty() {
+                (true, None)
+            } else {
+                (false, Some(trimmed))
+            }
+        }
+    };
 
     let affected = conn.execute(
         "UPDATE notes
          SET word = ?1, ipa = ?2, meaning = ?3, example_sentence = ?4,
-             collocations = ?5, audio_path = COALESCE(?6, audio_path),
-             image_path = COALESCE(?7, image_path), tags = ?8, updated_at = ?9
-         WHERE id = ?10",
+             collocations = ?5,
+             audio_path = CASE WHEN ?6 THEN NULL ELSE COALESCE(?7, audio_path) END,
+             image_path = CASE WHEN ?8 THEN NULL ELSE COALESCE(?9, image_path) END,
+             tags = ?10, updated_at = ?11
+         WHERE id = ?12",
         params![
             word,
             input
@@ -194,7 +210,9 @@ pub fn update_note(conn: &Connection, input: UpdateNoteInput) -> AppResult<()> {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
             collocations_json,
+            clear_audio,
             audio_path,
+            clear_image,
             image_path,
             tags_json,
             now_ms,
@@ -451,5 +469,25 @@ mod tests {
         assert_eq!(listed[0].meaning, "hương thơm");
         assert_eq!(listed[0].audio_path.as_deref(), Some("a_word.mp3"));
         assert_eq!(listed[0].image_path.as_deref(), Some("a_img.jpg"));
+
+        // Passing empty string explicitly clears media
+        update_note(
+            &conn,
+            UpdateNoteInput {
+                id: listed[0].id.clone(),
+                word: "aroma".into(),
+                ipa: None,
+                meaning: "hương thơm".into(),
+                example_sentence: None,
+                collocations: None,
+                audio_path: Some("".into()),
+                image_path: Some("".into()),
+                tags: None,
+            },
+        )
+        .expect("clear media");
+        let cleared = list_notes_by_deck(&conn, &deck.id).expect("list cleared");
+        assert!(cleared[0].audio_path.is_none());
+        assert!(cleared[0].image_path.is_none());
     }
 }
