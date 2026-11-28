@@ -258,10 +258,3 @@
 
   <ShadowingBar onPlaySample={playActiveSegment} />
 </div>
-
-<style>
-  .yt-transcript-list > :global(*) {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 36px;
-  }
-</style>

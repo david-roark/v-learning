@@ -355,3 +355,13 @@
   background: rgba(79, 95, 232, 0.35);
   color: transparent;
 }
+
+.reader-article > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+}
+
+.yt-transcript-list > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 36px;
+}

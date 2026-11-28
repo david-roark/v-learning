@@ -1039,10 +1039,3 @@
     />
   </div>
 {/if}
-
-<style>
-  .reader-article > :global(*) {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 48px;
-  }
-</style>
