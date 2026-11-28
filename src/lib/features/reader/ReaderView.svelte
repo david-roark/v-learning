@@ -21,8 +21,10 @@
   import { decksApi } from "$lib/features/decks/api";
   import { dictionaryApi } from "$lib/features/dictionary/api";
   import { playWordAudio } from "$lib/shared/audio";
+  import RichTextEditor from "$lib/shared/components/RichTextEditor.svelte";
   import Select from "$lib/shared/components/Select.svelte";
   import { t } from "$lib/shared/i18n/i18n.svelte";
+  import { hasRichFormatting, sanitizeRichHtml, stripHtmlToText } from "$lib/shared/richText";
   import { invokeCmd } from "$lib/shared/tauri";
   import { toast } from "$lib/shared/toast.svelte";
   import type { DeckWithStats, DictionaryEntry } from "$lib/shared/types";
@@ -86,6 +88,7 @@
   let capturedWords = $state<CapturedWord[]>([]);
 
   let articleText = $state("");
+  let articleRichHtml = $state("");
   let bookTitle = $state("");
   let sections = $state<BookSection[]>([]);
   let sectionIndex = $state(0);
@@ -155,6 +158,7 @@
     sections = [];
     sectionIndex = 0;
     articleText = "";
+    articleRichHtml = "";
     articleBlocks = [];
     youtubeId = null;
     youtubeTranscript = [];
@@ -425,11 +429,77 @@
     }
   }
 
+  function toggleEditMode() {
+    if (!editing && !articleRichHtml && articleText) {
+      articleRichHtml = articleText.replace(/\n/g, "<br>");
+    }
+    editing = !editing;
+  }
+
+  $effect(() => {
+    if (editing) {
+      articleText = stripHtmlToText(articleRichHtml);
+    }
+  });
+
+  function buildInteractiveRichHtml(richHtml: string): string {
+    if (typeof DOMParser === "undefined") return "";
+    const clean = sanitizeRichHtml(richHtml);
+    if (!clean) return "";
+    const doc = new DOMParser().parseFromString(clean, "text/html");
+    const fullText = doc.body.textContent ?? "";
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    const textNodes: Text[] = [];
+    let cur = walker.nextNode();
+    while (cur) {
+      textNodes.push(cur as Text);
+      cur = walker.nextNode();
+    }
+
+    let runningOffset = 0;
+    for (const node of textNodes) {
+      const val = node.nodeValue ?? "";
+      const nodeStart = runningOffset;
+      runningOffset += val.length;
+      if (!/[A-Za-z]/.test(val)) continue;
+
+      const frag = doc.createDocumentFragment();
+      const parts = val.split(/([A-Za-z][A-Za-z'-]*)/g);
+      let localOffset = 0;
+      for (const part of parts) {
+        if (!part) continue;
+        if (/^[A-Za-z][A-Za-z'-]*$/.test(part)) {
+          const span = doc.createElement("span");
+          span.dataset.readerWord = "true";
+          span.dataset.word = part;
+          span.dataset.sent = extractSentenceAtOffset(fullText, nodeStart + localOffset);
+          span.className =
+            "cursor-pointer select-text rounded px-0.5 transition hover:bg-amber-soft hover:text-ink";
+          span.textContent = part;
+          frag.appendChild(span);
+        } else {
+          frag.appendChild(doc.createTextNode(part));
+        }
+        localOffset += part.length;
+      }
+      node.parentNode?.replaceChild(frag, node);
+    }
+    return doc.body.innerHTML;
+  }
+
+  const formattedReaderHtml = $derived.by(() => {
+    if (editing || articleBlocks.length > 0 || sections.length > 0) return "";
+    if (!hasRichFormatting(articleRichHtml)) return "";
+    return buildInteractiveRichHtml(articleRichHtml);
+  });
+
   async function handlePasteClipboard() {
     try {
       const clip = await invokeCmd<string>("read_clipboard_text");
       if (clip?.trim()) {
-        articleText = clip.trim();
+        const trimmed = clip.trim();
+        articleText = trimmed;
+        articleRichHtml = trimmed.replace(/\n/g, "<br>");
         return;
       }
     } catch {
@@ -437,7 +507,11 @@
     }
     try {
       const clip = await navigator.clipboard.readText();
-      if (clip?.trim()) articleText = clip.trim();
+      if (clip?.trim()) {
+        const trimmed = clip.trim();
+        articleText = trimmed;
+        articleRichHtml = trimmed.replace(/\n/g, "<br>");
+      }
     } catch {
       // Ignore clipboard permission errors
     }
@@ -461,6 +535,7 @@
     youtubeId = null;
     youtubeTranscript = [];
     articleText = "";
+    articleRichHtml = "";
     articleBlocks = [];
 
     try {
@@ -509,6 +584,7 @@
     youtubeId = null;
     youtubeTranscript = [];
     articleText = "";
+    articleRichHtml = "";
     articleBlocks = [];
     await clearPdfSession();
 
@@ -635,6 +711,7 @@
     onFileUpload={handleFileUpload}
     onStartPasteText={() => {
       bookTitle = "Văn bản tùy chỉnh";
+      articleRichHtml = "";
       editing = true;
     }}
     onOpenHistoryItem={handleOpenHistoryItem}
@@ -823,7 +900,7 @@
             {#if !youtubeId && !pdfSession && sections.length === 0 && articleBlocks.length === 0}
               <button
                 type="button"
-                onclick={() => (editing = !editing)}
+                onclick={toggleEditMode}
                 class="rounded-xl border border-line bg-surface px-2.5 py-1 font-semibold text-ink hover:bg-subtle"
               >
                 {editing ? t("reader.readMode") : t("reader.editMode")}
@@ -895,12 +972,11 @@
                   {t("reader.pasteClipboard")}
                 </button>
               </div>
-              <textarea
-                rows="16"
-                bind:value={articleText}
+              <RichTextEditor
+                bind:value={articleRichHtml}
                 placeholder={t("reader.pastePlaceholder")}
-                class="h-[calc(100dvh-12rem)] w-full rounded-2xl border border-line bg-surface p-5 text-sm leading-relaxed text-ink shadow-card focus:border-primary focus:outline-none md:h-[calc(100vh-10rem)]"
-              ></textarea>
+                class="shadow-card"
+              />
             </div>
           {:else if youtubeId}
             <div bind:this={youtubeContainer}>
@@ -990,6 +1066,11 @@
                         {/if}
                       {/each}
                     </article>
+                  {:else if formattedReaderHtml}
+                    <div class="mx-auto max-w-3xl leading-8 whitespace-pre-wrap">
+                      <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+                      {@html formattedReaderHtml}
+                    </div>
                   {:else}
                     <div class="mx-auto max-w-3xl whitespace-pre-wrap">
                       {@render renderTokens(tokens)}

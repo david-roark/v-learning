@@ -7,6 +7,7 @@
   import { playWordAudio } from "$lib/shared/audio";
   import Select from "$lib/shared/components/Select.svelte";
   import { t } from "$lib/shared/i18n/i18n.svelte";
+  import { stripHtmlToText } from "$lib/shared/richText";
   import type { DeckWithStats, Note } from "$lib/shared/types";
 
   interface Props {
@@ -165,10 +166,10 @@
                 <Volume2 class="h-3.5 w-3.5" />
               </button>
             </div>
-            <p class="mt-2 text-xs font-semibold text-teal">{note.meaning}</p>
+            <p class="mt-2 text-xs font-semibold text-teal">{stripHtmlToText(note.meaning)}</p>
             {#if note.exampleSentence}
               <p class="mt-1 line-clamp-2 text-[11px] text-muted italic">
-                "{note.exampleSentence}"
+                "{stripHtmlToText(note.exampleSentence)}"
               </p>
             {/if}
           </div>

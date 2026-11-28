@@ -2,7 +2,9 @@
   import { Sparkles, Volume2, X } from "@lucide/svelte";
   import { dictionaryApi } from "$lib/features/dictionary/api";
   import { playWordAudio } from "$lib/shared/audio";
+  import RichTextEditor from "$lib/shared/components/RichTextEditor.svelte";
   import { t } from "$lib/shared/i18n/i18n.svelte";
+  import { normalizeRichValue, stripHtmlToText } from "$lib/shared/richText";
   import { toast } from "$lib/shared/toast.svelte";
   import type { Note, NoteType } from "$lib/shared/types";
   import { notesApi } from "../api";
@@ -99,7 +101,9 @@
 
   async function handleSubmit(e: Event) {
     e.preventDefault();
-    if (!word.trim() || !meaning.trim()) {
+    const cleanMeaning = normalizeRichValue(meaning);
+    const cleanExample = normalizeRichValue(exampleSentence);
+    if (!word.trim() || !stripHtmlToText(cleanMeaning).trim()) {
       toast.error(t("notes.validationRequired"));
       return;
     }
@@ -120,8 +124,8 @@
           id: editNote.id,
           word: word.trim(),
           ipa: ipa.trim() || undefined,
-          meaning: meaning.trim(),
-          exampleSentence: exampleSentence.trim() || undefined,
+          meaning: cleanMeaning,
+          exampleSentence: cleanExample || undefined,
           collocations,
           tags,
         });
@@ -130,8 +134,8 @@
           ...editNote,
           word: word.trim(),
           ipa: ipa.trim() || null,
-          meaning: meaning.trim(),
-          exampleSentence: exampleSentence.trim() || null,
+          meaning: cleanMeaning,
+          exampleSentence: cleanExample || null,
           collocations,
           tags,
         });
@@ -142,8 +146,8 @@
           noteType,
           word: word.trim(),
           ipa: ipa.trim() || undefined,
-          meaning: meaning.trim(),
-          exampleSentence: exampleSentence.trim() || undefined,
+          meaning: cleanMeaning,
+          exampleSentence: cleanExample || undefined,
           collocations,
           tags,
         });
@@ -264,12 +268,11 @@
           <label class="mb-1 block text-xs font-semibold text-ink" for="note-meaning">
             {t("notes.meaningLabel")}
           </label>
-          <input
+          <RichTextEditor
             id="note-meaning"
-            type="text"
+            compact
             bind:value={meaning}
             placeholder="có mặt ở khắp mọi nơi"
-            class="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink placeholder-subtle-ink focus:border-primary focus:bg-surface focus:outline-none"
           />
         </div>
 
@@ -277,13 +280,12 @@
           <label class="mb-1 block text-xs font-semibold text-ink" for="note-example">
             {t("notes.exampleLabel")}
           </label>
-          <textarea
+          <RichTextEditor
             id="note-example"
-            rows="2"
+            compact
             bind:value={exampleSentence}
             placeholder="Smartphones have become ubiquitous in modern life."
-            class="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink placeholder-subtle-ink focus:border-primary focus:bg-surface focus:outline-none"
-          ></textarea>
+          />
         </div>
 
         <div>

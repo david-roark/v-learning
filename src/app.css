@@ -365,3 +365,9 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 36px;
 }
+
+.rich-editor-body:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-subtle);
+  pointer-events: none;
+}

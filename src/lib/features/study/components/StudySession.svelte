@@ -2,7 +2,6 @@
   import {
     ArrowLeft,
     CheckCircle2,
-    Headphones,
     HelpCircle,
     Maximize2,
     Minimize2,
@@ -20,7 +19,15 @@
   import ShadowingBar from "$lib/features/shadowing/ShadowingBar.svelte";
   import { playWordAudio, speakWithTts, type AudioSpeed } from "$lib/shared/audio";
   import { t } from "$lib/shared/i18n/i18n.svelte";
-  import type { Card, DeckWithStats, Note, Rating, StudyCard } from "$lib/shared/types";
+  import { stripHtmlToText } from "$lib/shared/richText";
+  import type {
+    Card,
+    DeckWithStats,
+    FlashcardStudyMode,
+    Note,
+    Rating,
+    StudyCard,
+  } from "$lib/shared/types";
   import { studyApi } from "../api";
   import FlashcardView from "./FlashcardView.svelte";
   import RatingBar from "./RatingBar.svelte";
@@ -35,7 +42,7 @@
   let queue = $state<StudyCard[]>([]);
   let currentIndex = $state(0);
   let revealed = $state(false);
-  let dictationMode = $state(false);
+  let studyMode = $state<FlashcardStudyMode>(appearance.defaultStudyMode);
   let audioSpeed = $state<AudioSpeed>(1.0);
   let loading = $state(true);
   let submitting = $state(false);
@@ -50,6 +57,12 @@
   let sessionSec = $state(0);
   let sessionTimer: ReturnType<typeof setInterval> | null = null;
   let lastAutoSpokenCardId = "";
+  let lastAutoListenCardId = "";
+
+  function setStudyMode(mode: FlashcardStudyMode) {
+    studyMode = mode;
+    appearance.defaultStudyMode = mode;
+  }
 
   const currentCard = $derived(queue[currentIndex] ?? null);
   const progressPct = $derived(
@@ -86,6 +99,21 @@
     ) {
       lastAutoSpokenCardId = currentCard.card.id;
       speakText(currentCard.note.word);
+    }
+  });
+
+  $effect(() => {
+    if (
+      studyMode === "listening" &&
+      !revealed &&
+      currentCard &&
+      currentCard.card.id !== lastAutoListenCardId
+    ) {
+      lastAutoListenCardId = currentCard.card.id;
+      const sample = currentCard.note.exampleSentence
+        ? stripHtmlToText(currentCard.note.exampleSentence)
+        : "";
+      speakText(sample || currentCard.note.word);
     }
   });
 
@@ -340,16 +368,19 @@
         {/each}
       </div>
 
-      <button
-        type="button"
-        onclick={() => (dictationMode = !dictationMode)}
-        class="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition {dictationMode
-          ? 'border-primary/40 bg-primary-soft text-primary'
-          : 'border-line bg-surface text-muted hover:text-ink'}"
-      >
-        <Headphones class="h-3.5 w-3.5" />
-        <span class="hidden sm:inline">{t("study.dictation")}</span>
-      </button>
+      <div class="flex rounded-xl border border-line bg-surface p-0.5 text-[11px]">
+        {#each [{ id: "recognition", label: t("study.modeRecognition") }, { id: "reverse", label: t("study.modeReverse") }, { id: "typing", label: t("study.modeTyping") }, { id: "listening", label: t("study.modeListening") }] as const as m (m.id)}
+          <button
+            type="button"
+            onclick={() => setStudyMode(m.id)}
+            class="rounded-lg px-2 py-1 font-semibold transition {studyMode === m.id
+              ? 'bg-primary-soft text-primary'
+              : 'text-muted hover:text-ink'}"
+          >
+            {m.label}
+          </button>
+        {/each}
+      </div>
 
       <!-- Quick 3-theme ergonomic switcher -->
       <div class="hidden rounded-xl border border-line bg-surface p-0.5 text-[11px] lg:flex">
@@ -444,10 +475,13 @@
     </div>
   {:else}
     {#key currentCard.card.id}
-      {#if dictationMode}
+      {@const plainSample = currentCard.note.exampleSentence
+        ? stripHtmlToText(currentCard.note.exampleSentence)
+        : ""}
+      {#if studyMode === "listening"}
         <DictationPanel
-          targetText={currentCard.note.exampleSentence || currentCard.note.word}
-          onPlay={() => speakText(currentCard.note.exampleSentence || currentCard.note.word)}
+          targetText={plainSample || currentCard.note.word}
+          onPlay={() => speakText(plainSample || currentCard.note.word)}
           onChecked={() => (revealed = true)}
         />
       {:else}
@@ -455,12 +489,14 @@
           note={currentCard.note}
           card={currentCard.card}
           {revealed}
+          {studyMode}
           onSpeak={speakText}
           onToggleStar={handleToggleStar}
+          onReveal={() => (revealed = true)}
         />
       {/if}
 
-      {#if !revealed && !dictationMode}
+      {#if !revealed && studyMode !== "listening"}
         <button
           type="button"
           onclick={() => (revealed = true)}
@@ -471,7 +507,7 @@
         </button>
       {:else}
         <ShadowingBar
-          onPlaySample={() => speakText(currentCard.note.exampleSentence || currentCard.note.word)}
+          onPlaySample={() => speakText(plainSample || currentCard.note.word)}
         />
         <RatingBar intervals={currentCard.intervals} {submitting} onRate={handleRate} />
       {/if}

@@ -22,6 +22,8 @@ export interface CreateDeckInput {
 
 export type NoteType = "vocab" | "cloze";
 
+export type FlashcardStudyMode = "recognition" | "reverse" | "typing" | "listening";
+
 export interface Note {
   id: string;
   deckId: string;

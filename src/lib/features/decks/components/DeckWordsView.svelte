@@ -17,6 +17,7 @@
   import { playWordAudio } from "$lib/shared/audio";
   import { t } from "$lib/shared/i18n/i18n.svelte";
   import { loadNoteImage } from "$lib/shared/media";
+  import { sanitizeRichHtml, stripHtmlToText } from "$lib/shared/richText";
   import type { DeckWithStats, Note } from "$lib/shared/types";
 
   interface Props {
@@ -353,7 +354,9 @@
                   </span>
                 {/each}
               </div>
-              <p class="mt-0.5 truncate text-xs font-medium text-teal">{note.meaning}</p>
+              <p class="mt-0.5 truncate text-xs font-medium text-teal">
+                {stripHtmlToText(note.meaning)}
+              </p>
             </button>
 
             <div class="flex shrink-0 items-center gap-1">
@@ -439,7 +442,8 @@
           {/if}
 
           <div class="rounded-xl bg-teal-soft px-3.5 py-2.5 text-sm font-semibold text-teal">
-            {selectedNote.meaning}
+            <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+            {@html sanitizeRichHtml(selectedNote.meaning)}
           </div>
 
           {#if selectedNote.exampleSentence}
@@ -448,7 +452,8 @@
                 {t("study.exampleTitle")}
               </span>
               <p class="mt-1 text-xs leading-relaxed text-ink italic">
-                "{selectedNote.exampleSentence}"
+                <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+                "{@html sanitizeRichHtml(selectedNote.exampleSentence)}"
               </p>
             </div>
           {/if}

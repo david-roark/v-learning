@@ -1,3 +1,5 @@
+import type { FlashcardStudyMode } from "$lib/shared/types";
+
 export type ThemeId =
   | "indigo"
   | "sepia"
@@ -15,6 +17,7 @@ export interface AppearanceSettings {
   defaultNewCardsPerDay: number;
   defaultDesiredRetention: number;
   autoPlayAudioOnReveal: boolean;
+  defaultStudyMode: FlashcardStudyMode;
 }
 
 export interface ThemeOption {
@@ -139,6 +142,7 @@ const DEFAULT_SETTINGS: AppearanceSettings = {
   defaultNewCardsPerDay: 20,
   defaultDesiredRetention: 90,
   autoPlayAudioOnReveal: false,
+  defaultStudyMode: "recognition",
 };
 
 function normalizeTheme(rawTheme: unknown): ThemeId {
