@@ -303,6 +303,7 @@ export const en: Record<TranslationKey, string> = {
   "reader.prevSentence": "Previous sentence",
   "reader.nextSentence": "Next sentence",
   "reader.openOnYoutube": "Open on YouTube",
+  "reader.chapters": "Chapters",
   "reader.quickLookupTitle": "Quick Lookup",
   "reader.quickSave": "Quick Save",
   "reader.detailAndEdit": "Details & Edit",

@@ -174,6 +174,19 @@
     onWordClick({ text, isWord: true, sentence }, wordEl.getBoundingClientRect());
   }
 
+  let hasReceivedDelivery = false;
+  let pollAttempts = 0;
+
+  $effect(() => {
+    void videoId;
+    currentTime = 0;
+    loopSentence = false;
+    loopTargetIndex = null;
+    lastLoopSeekAt = 0;
+    hasReceivedDelivery = false;
+    pollAttempts = 0;
+  });
+
   function handleWindowMessage(ev: MessageEvent) {
     if (typeof ev.data !== "string") return;
     if (!ev.origin.includes("youtube.com") && !ev.origin.includes("youtube-nocookie.com")) return;
@@ -183,6 +196,7 @@
         info?: { currentTime?: number };
       };
       if (msg.event === "infoDelivery" && typeof msg.info?.currentTime === "number") {
+        hasReceivedDelivery = true;
         currentTime = msg.info.currentTime;
       }
     } catch {
@@ -195,9 +209,15 @@
   onMount(() => {
     window.addEventListener("message", handleWindowMessage);
     pollTimer = setInterval(() => {
-      if (currentTime === 0) {
-        subscribePlayerEvents();
+      if (hasReceivedDelivery || pollAttempts >= 10) {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+        return;
       }
+      pollAttempts += 1;
+      subscribePlayerEvents();
     }, 1500);
   });
 

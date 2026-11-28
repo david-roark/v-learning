@@ -135,9 +135,13 @@
   const displayText = $derived(
     sections.length > 0 ? (sections[sectionIndex]?.text ?? "") : articleText,
   );
-  const tokens = $derived(
-    articleBlocks.length > 0 && sections.length === 0 ? [] : tokenizeWithSentences(displayText),
-  );
+  const displayParagraphs = $derived.by(() => {
+    if (articleBlocks.length > 0 && sections.length === 0) return [];
+    return displayText
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+  });
 
   const totalItems = $derived(pdfSession ? pdfSession.numPages : sections.length);
   const currentPos = $derived(pdfSession ? pdfPageNum - 1 : sectionIndex);
@@ -180,6 +184,9 @@
     history = updateHistoryPosition(activeHistoryId, pageNum);
   }
 
+  let pdfRenderTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastRenderedPdfPage = 0;
+
   $effect(() => {
     if (pdfSession && !editing && pdfCanvas && pdfContainer) {
       const scale = pdfFitMode === "custom" ? pdfZoom : untrack(() => pdfZoom);
@@ -189,12 +196,35 @@
         containerWidth: pdfContainer.clientWidth,
         containerHeight: pdfContainer.clientHeight,
       };
-      void pdfSession.renderPage(pdfPageNum, pdfCanvas, pdfTextLayer, opts).then((actualScale) => {
-        if (pdfFitMode !== "custom") {
-          pdfZoom = Math.round(actualScale * 100) / 100;
+      const session = pdfSession;
+      const canvas = pdfCanvas;
+      const textLayer = pdfTextLayer;
+      const page = pdfPageNum;
+      const pageChanged = page !== lastRenderedPdfPage;
+      lastRenderedPdfPage = page;
+
+      const runRender = () => {
+        void session.renderPage(page, canvas, textLayer, opts).then((actualScale) => {
+          if (pdfFitMode !== "custom") {
+            pdfZoom = Math.round(actualScale * 100) / 100;
+          }
+        });
+      };
+
+      if (pdfRenderTimer) clearTimeout(pdfRenderTimer);
+      if (pageChanged) {
+        runRender();
+      } else {
+        pdfRenderTimer = setTimeout(runRender, 90);
+      }
+      return () => {
+        if (pdfRenderTimer) {
+          clearTimeout(pdfRenderTimer);
+          pdfRenderTimer = null;
         }
-      });
+      };
     }
+    return undefined;
   });
 
   function extractSelectionSentence(
@@ -429,11 +459,58 @@
     }
   }
 
+  async function saveCustomTextToHistory() {
+    const plain = stripHtmlToText(articleRichHtml || articleText).trim();
+    if (!plain || sections.length > 0 || pdfSession || youtubeId || articleBlocks.length > 0) return;
+    const payload = hasRichFormatting(articleRichHtml)
+      ? sanitizeRichHtml(articleRichHtml)
+      : plain;
+    const firstLine = plain.split(/\n/)[0]?.trim().slice(0, 48) || "Văn bản tùy chỉnh";
+    const fileName =
+      activeHistoryId && history.find((h) => h.id === activeHistoryId)?.fileName
+        ? history.find((h) => h.id === activeHistoryId)!.fileName!
+        : `custom_${Date.now()}.html`;
+    const buf = new TextEncoder().encode(payload).buffer;
+    const saved = await recordHistoryEntry(
+      {
+        kind: "text",
+        title: firstLine,
+        subtitle: t("reader.srcText"),
+        fileName,
+      },
+      buf,
+    );
+    activeHistoryId = saved.item.id;
+    history = saved.items;
+    bookTitle = firstLine;
+  }
+
   function toggleEditMode() {
     if (!editing && !articleRichHtml && articleText) {
       articleRichHtml = articleText.replace(/\n/g, "<br>");
+    } else if (editing) {
+      void saveCustomTextToHistory();
     }
     editing = !editing;
+  }
+
+  let scrollSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  function handleTextScroll() {
+    if (
+      !textContainer ||
+      !activeHistoryId ||
+      editing ||
+      pdfSession ||
+      youtubeId ||
+      sections.length > 0
+    ) {
+      return;
+    }
+    const pos = Math.round(textContainer.scrollTop);
+    if (scrollSaveTimer) clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(() => {
+      history = updateHistoryPosition(activeHistoryId, pos);
+    }, 350);
   }
 
   $effect(() => {
@@ -524,7 +601,7 @@
     }
   }
 
-  async function openUrlTarget(target: string, label?: string) {
+  async function openUrlTarget(target: string, label?: string, restoreScroll?: number) {
     if (!target || parsingFile) return;
 
     parsingFile = true;
@@ -553,11 +630,17 @@
         title: res.title,
         subtitle: target,
         url: target,
+        lastPos: restoreScroll,
       });
       activeHistoryId = saved.item.id;
       history = saved.items;
       webUrl = target;
       showUrlBar = false;
+      if (restoreScroll && restoreScroll > 0 && res.kind !== "youtube") {
+        setTimeout(() => {
+          if (textContainer) textContainer.scrollTop = restoreScroll;
+        }, 60);
+      }
     } catch (err) {
       toast.error(err);
     } finally {
@@ -621,9 +704,23 @@
         kind = "text";
         const raw = new TextDecoder().decode(buffer);
         const isSub = /\.(srt|vtt)$/i.test(lower);
-        bookTitle = fileName;
+        if (!isSub && hasRichFormatting(raw)) {
+          const clean = sanitizeRichHtml(raw);
+          articleRichHtml = clean;
+          articleText = stripHtmlToText(clean);
+          const firstLine = articleText.split(/\n/)[0]?.trim().slice(0, 48);
+          title = firstLine || fileName;
+        } else {
+          articleText = isSub ? stripSubtitleMetadata(raw) : raw;
+          title = fileName;
+        }
+        bookTitle = title;
         sections = [];
-        articleText = isSub ? stripSubtitleMetadata(raw) : raw;
+        if (restorePos && restorePos > 0) {
+          setTimeout(() => {
+            if (textContainer) textContainer.scrollTop = restorePos;
+          }, 60);
+        }
       }
 
       if (cacheInHistory) {
@@ -664,7 +761,7 @@
   async function handleOpenHistoryItem(item: ReaderHistoryItem) {
     openingHistoryId = item.id;
     if (item.url) {
-      await openUrlTarget(item.url, item.title);
+      await openUrlTarget(item.url, item.title, item.lastPos);
       return;
     }
     if (item.fileName) {
@@ -744,12 +841,6 @@
         <div class="flex flex-wrap items-center gap-1">
           {#if totalItems > 0}
             {@const pageTotal = pdfSession?.numPages ?? 0}
-            {@const navOptions = pdfSession
-              ? Array.from({ length: pageTotal }, (_, i) => ({
-                  value: String(i),
-                  label: `${i + 1}/${pageTotal}`,
-                }))
-              : sections.map((s, idx) => ({ value: String(idx), label: s.title }))}
             <div class="flex items-center gap-1">
               <button
                 type="button"
@@ -761,11 +852,32 @@
                 <ChevronLeft class="h-3.5 w-3.5" />
               </button>
 
-              <Select
-                options={navOptions}
-                bind:value={() => String(currentPos), (v) => goToPosition(Number(v))}
-                class="w-24 sm:w-32"
-              />
+              {#if pdfSession}
+                <div
+                  class="flex items-center gap-1 rounded-xl border border-line bg-subtle px-1.5 py-0.5"
+                >
+                  <input
+                    type="number"
+                    min="1"
+                    max={pageTotal}
+                    value={currentPos + 1}
+                    onchange={(e) => {
+                      const val = Number((e.currentTarget as HTMLInputElement).value);
+                      if (Number.isFinite(val)) {
+                        goToPosition(Math.max(0, Math.min(pageTotal - 1, val - 1)));
+                      }
+                    }}
+                    class="w-11 rounded bg-surface px-1 py-0.5 text-center font-mono text-[11px] font-semibold text-ink focus:outline-none"
+                  />
+                  <span class="pr-0.5 font-mono text-[11px] text-muted">/ {pageTotal}</span>
+                </div>
+              {:else}
+                <Select
+                  options={sections.map((s, idx) => ({ value: String(idx), label: s.title }))}
+                  bind:value={() => String(currentPos), (v) => goToPosition(Number(v))}
+                  class="w-24 sm:w-36"
+                />
+              {/if}
 
               <button
                 type="button"
@@ -1029,6 +1141,7 @@
                   bind:this={textContainer}
                   role="presentation"
                   onclick={handleTextContainerClick}
+                  onscroll={handleTextScroll}
                   style={`font-size: ${readerFontSize}px;`}
                   class="{readerFontMode === 'serif'
                     ? 'font-serif-reading'
@@ -1067,13 +1180,18 @@
                       {/each}
                     </article>
                   {:else if formattedReaderHtml}
-                    <div class="mx-auto max-w-3xl leading-8 whitespace-pre-wrap">
+                    <div class="reader-article mx-auto max-w-3xl leading-8 whitespace-pre-wrap">
                       <!-- eslint-disable-next-line svelte/no-at-html-tags -->
                       {@html formattedReaderHtml}
                     </div>
                   {:else}
-                    <div class="mx-auto max-w-3xl whitespace-pre-wrap">
-                      {@render renderTokens(tokens)}
+                    <div class="reader-article mx-auto max-w-3xl space-y-3">
+                      {#each displayParagraphs as para, pIdx (pIdx)}
+                        {@const paraTokens = tokenizeWithSentences(para)}
+                        <p class="leading-8 text-ink">
+                          {@render renderTokens(paraTokens)}
+                        </p>
+                      {/each}
                     </div>
                   {/if}
                 </div>
