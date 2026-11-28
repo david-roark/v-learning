@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Repeat } from "@lucide/svelte";
+  import { openUrl } from "@tauri-apps/plugin-opener";
+  import { ChevronLeft, ChevronRight, ExternalLink, Repeat } from "@lucide/svelte";
   import { onDestroy, onMount } from "svelte";
   import ShadowingBar from "$lib/features/shadowing/ShadowingBar.svelte";
   import { t } from "$lib/shared/i18n/i18n.svelte";
@@ -24,12 +25,18 @@
   let currentTime = $state(0);
   let autoFollow = $state(true);
   let loopSentence = $state(false);
+  let loopTargetIndex = $state<number | null>(null);
+  let lastLoopSeekAt = 0;
   let playbackRate = $state<0.75 | 1 | 1.25>(1);
   let rowEls: Array<HTMLDivElement | null> = [];
 
-  const embedSrc = $derived(
-    `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&rel=0`,
-  );
+  const embedSrc = $derived.by(() => {
+    const base = `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&rel=0&playsinline=1`;
+    if (typeof window !== "undefined" && window.location.origin.startsWith("http")) {
+      return `${base}&origin=${encodeURIComponent(window.location.origin)}`;
+    }
+    return base;
+  });
 
   const activeIndex = $derived.by(() => {
     if (transcript.length === 0) return -1;
@@ -44,6 +51,21 @@
     return found;
   });
 
+  const activeDurationMs = $derived.by(() => {
+    const idx = loopSentence && loopTargetIndex !== null ? loopTargetIndex : activeIndex;
+    if (idx < 0 || transcript.length === 0) return 2200;
+    const cur = transcript[idx];
+    const next = transcript[idx + 1];
+    if (!next) return 2800;
+    return Math.max(1200, Math.min(8000, Math.round((next.startSec - cur.startSec) * 1000)));
+  });
+
+  const activeTranscriptText = $derived.by(() => {
+    const idx = loopSentence && loopTargetIndex !== null ? loopTargetIndex : activeIndex;
+    if (idx < 0 || transcript.length === 0) return "";
+    return transcript[idx]?.text ?? "";
+  });
+
   $effect(() => {
     if (!autoFollow || activeIndex < 0) return;
     const row = rowEls[activeIndex];
@@ -54,13 +76,30 @@
   });
 
   $effect(() => {
-    if (!loopSentence || activeIndex < 0 || transcript.length === 0) return;
-    const current = transcript[activeIndex];
-    const next = transcript[activeIndex + 1];
-    if (next && currentTime >= next.startSec - 0.15) {
+    if (!loopSentence || transcript.length === 0) return;
+    const idx = loopTargetIndex ?? (activeIndex >= 0 ? activeIndex : 0);
+    const current = transcript[idx];
+    if (!current) return;
+    const next = transcript[idx + 1];
+    const loopEndSec = next ? next.startSec - 0.08 : current.startSec + 4.0;
+    const now = Date.now();
+    if (currentTime >= loopEndSec && now - lastLoopSeekAt > 600) {
+      lastLoopSeekAt = now;
+      currentTime = current.startSec;
       sendCommand("seekTo", [current.startSec, true]);
+      sendCommand("playVideo");
     }
   });
+
+  function toggleLoopSentence() {
+    loopSentence = !loopSentence;
+    if (loopSentence) {
+      loopTargetIndex = activeIndex >= 0 ? activeIndex : 0;
+      lastLoopSeekAt = 0;
+    } else {
+      loopTargetIndex = null;
+    }
+  }
 
   function formatTime(sec: number): string {
     const m = Math.floor(sec / 60);
@@ -82,17 +121,45 @@
     sendCommand("setPlaybackRate", [rate]);
   }
 
-  function jumpTo(sec: number) {
+  function jumpTo(sec: number, idx?: number) {
     currentTime = sec;
+    if (loopSentence && typeof idx === "number") {
+      loopTargetIndex = idx;
+      lastLoopSeekAt = Date.now();
+    }
     sendCommand("seekTo", [sec, true]);
     sendCommand("playVideo");
   }
 
   function playActiveSegment() {
-    if (activeIndex >= 0 && transcript[activeIndex]) {
-      jumpTo(transcript[activeIndex].startSec);
+    const idx = loopSentence && loopTargetIndex !== null ? loopTargetIndex : activeIndex;
+    if (idx >= 0 && transcript[idx]) {
+      jumpTo(transcript[idx].startSec, idx);
+    } else if (transcript.length > 0) {
+      jumpTo(transcript[0].startSec, 0);
     } else {
       sendCommand("playVideo");
+    }
+  }
+
+  function stepSegment(delta: -1 | 1) {
+    if (transcript.length === 0) return;
+    const base =
+      loopSentence && loopTargetIndex !== null
+        ? loopTargetIndex
+        : activeIndex >= 0
+          ? activeIndex
+          : 0;
+    const targetIdx = Math.max(0, Math.min(transcript.length - 1, base + delta));
+    jumpTo(transcript[targetIdx].startSec, targetIdx);
+  }
+
+  async function openExternalYoutube() {
+    const url = `https://www.youtube.com/watch?v=${videoId}`;
+    try {
+      await openUrl(url);
+    } catch {
+      window.open(url, "_blank", "noopener,noreferrer");
     }
   }
 
@@ -140,32 +207,65 @@
   });
 </script>
 
-<div class="flex h-[calc(100dvh-10rem)] flex-col gap-3 md:h-[calc(100vh-8rem)]">
-  <div
-    class="aspect-video max-h-[36%] w-full shrink-0 overflow-hidden rounded-2xl border border-line bg-black shadow-card sm:max-h-[42%]"
-  >
-    <iframe
-      bind:this={iframeEl}
-      src={embedSrc}
-      onload={subscribePlayerEvents}
-      title="YouTube video player"
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-      allowfullscreen
-      class="h-full w-full"
-    ></iframe>
+<div class="flex flex-col gap-3 lg:grid lg:h-[calc(100vh-8.5rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-stretch">
+  <!-- Left column (Desktop): Video + Shadowing Studio -->
+  <div class="flex min-w-0 flex-col gap-3">
+    <div
+      class="aspect-video w-full shrink-0 overflow-hidden rounded-2xl border border-line bg-black shadow-card"
+    >
+      <iframe
+        bind:this={iframeEl}
+        src={embedSrc}
+        onload={subscribePlayerEvents}
+        title="YouTube video player"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+        class="h-full w-full"
+      ></iframe>
+    </div>
+
+    <div class="hidden lg:block">
+      <ShadowingBar
+        onPlaySample={playActiveSegment}
+        onPauseSample={() => sendCommand("pauseVideo")}
+        sampleDurationMs={activeDurationMs}
+        sampleText={activeTranscriptText}
+      />
+    </div>
   </div>
 
-  <div class="flex min-h-0 flex-1 flex-col rounded-2xl border border-line bg-surface shadow-card">
+  <!-- Right column (Desktop) / Middle (Mobile & Tablet): Transcript -->
+  <div class="flex min-h-[260px] max-h-[46vh] min-w-0 flex-col rounded-2xl border border-line bg-surface shadow-card lg:max-h-none lg:min-h-0">
     {#if transcript.length > 0}
       <div
-        class="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-4 py-2 text-[11px] text-muted"
+        class="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-3 py-2 text-[11px] text-muted sm:px-4"
       >
-        <span>
+        <span class="shrink-0">
           {t("reader.subtitlesCount", { count: transcript.length })} ·
           <span class="font-mono font-semibold text-primary">{formatTime(currentTime)}</span>
         </span>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div class="flex items-center gap-0.5 rounded-lg border border-line bg-subtle p-0.5">
+            <button
+              type="button"
+              onclick={() => stepSegment(-1)}
+              title={t("reader.prevSentence")}
+              class="rounded p-1 text-muted hover:bg-surface hover:text-ink"
+            >
+              <ChevronLeft class="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onclick={() => stepSegment(1)}
+              title={t("reader.nextSentence")}
+              class="rounded p-1 text-muted hover:bg-surface hover:text-ink"
+            >
+              <ChevronRight class="h-3.5 w-3.5" />
+            </button>
+          </div>
+
           <div class="flex rounded-lg border border-line bg-subtle p-0.5">
             {#each [0.75, 1, 1.25] as const as spd (spd)}
               <button
@@ -183,8 +283,8 @@
 
           <button
             type="button"
-            onclick={() => (loopSentence = !loopSentence)}
-            class="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition {loopSentence
+            onclick={toggleLoopSentence}
+            class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition {loopSentence
               ? 'border-primary/40 bg-primary-soft text-primary'
               : 'border-line bg-subtle text-muted hover:text-ink'}"
           >
@@ -196,15 +296,32 @@
             <input type="checkbox" bind:checked={autoFollow} class="rounded border-line accent-primary" />
             {t("reader.autoFollow")}
           </label>
+
+          <button
+            type="button"
+            onclick={openExternalYoutube}
+            title={t("reader.openOnYoutube")}
+            class="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle p-1 text-muted hover:text-primary"
+          >
+            <ExternalLink class="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     {/if}
 
-    <div bind:this={transcriptScrollEl} class="relative flex-1 overflow-y-auto p-4">
+    <div bind:this={transcriptScrollEl} class="relative flex-1 overflow-y-auto p-3 sm:p-4">
       {#if transcript.length === 0}
-        <p class="py-8 text-center text-xs text-muted">
-          {t("reader.noSubtitles")}
-        </p>
+        <div class="flex flex-col items-center justify-center gap-2 py-8 text-center">
+          <p class="text-xs text-muted">{t("reader.noSubtitles")}</p>
+          <button
+            type="button"
+            onclick={openExternalYoutube}
+            class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-subtle px-3 py-1.5 text-xs font-semibold text-ink hover:text-primary"
+          >
+            <ExternalLink class="h-3.5 w-3.5" />
+            {t("reader.openOnYoutube")}
+          </button>
+        </div>
       {:else}
         <div
           role="presentation"
@@ -216,13 +333,13 @@
             {@const isActive = idx === activeIndex}
             <div
               bind:this={rowEls[idx]}
-              class="flex items-start gap-2.5 rounded-xl border-l-2 px-2.5 py-1.5 transition {isActive
+              class="flex items-start gap-2 rounded-xl border-l-2 px-2 py-1.5 transition sm:gap-2.5 sm:px-2.5 {isActive
                 ? 'border-primary bg-primary-soft/60'
                 : 'border-transparent hover:bg-subtle'}"
             >
               <button
                 type="button"
-                onclick={() => jumpTo(line.startSec)}
+                onclick={() => jumpTo(line.startSec, idx)}
                 title={t("reader.jumpToSegment")}
                 class="mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold transition {isActive
                   ? 'bg-primary text-primary-fg'
@@ -230,7 +347,7 @@
               >
                 {formatTime(line.startSec)}
               </button>
-              <div class="text-sm leading-relaxed {isActive ? 'font-semibold text-ink' : 'text-ink/85'}">
+              <div class="min-w-0 flex-1 text-sm leading-relaxed {isActive ? 'font-semibold text-ink' : 'text-ink/85'}">
                 {#each tokens as tok, tIdx (tIdx)}
                   {#if tok.isWord}
                     <span
@@ -256,5 +373,13 @@
     </div>
   </div>
 
-  <ShadowingBar onPlaySample={playActiveSegment} />
+  <!-- Mobile & Tablet: Shadowing Studio below transcript -->
+  <div class="lg:hidden">
+    <ShadowingBar
+      onPlaySample={playActiveSegment}
+      onPauseSample={() => sendCommand("pauseVideo")}
+      sampleDurationMs={activeDurationMs}
+      sampleText={activeTranscriptText}
+    />
+  </div>
 </div>

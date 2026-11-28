@@ -508,6 +508,7 @@
       {:else}
         <ShadowingBar
           onPlaySample={() => speakText(plainSample || currentCard.note.word)}
+          sampleText={plainSample || currentCard.note.word}
         />
         <RatingBar intervals={currentCard.intervals} {submitting} onRate={handleRate} />
       {/if}

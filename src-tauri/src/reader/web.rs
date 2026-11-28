@@ -49,7 +49,7 @@ pub fn extract_youtube_id(url: &str) -> Option<String> {
             return Some(id);
         }
     }
-    for marker in ["/shorts/", "/embed/"] {
+    for marker in ["/shorts/", "/embed/", "/live/"] {
         if let Some(rest) = trimmed.split(marker).nth(1) {
             let id: String = rest
                 .chars()
@@ -498,6 +498,10 @@ mod tests {
         );
         assert_eq!(
             extract_youtube_id("https://www.youtube.com/shorts/dQw4w9WgXcQ").as_deref(),
+            Some("dQw4w9WgXcQ")
+        );
+        assert_eq!(
+            extract_youtube_id("https://www.youtube.com/live/dQw4w9WgXcQ?si=abc").as_deref(),
             Some("dQw4w9WgXcQ")
         );
     }
