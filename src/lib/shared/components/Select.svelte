@@ -12,6 +12,7 @@
     value: string;
     placeholder?: string;
     prefix?: string;
+    direction?: "down" | "up";
     class?: string;
   }
 
@@ -20,6 +21,7 @@
     value = $bindable(""),
     placeholder,
     prefix = "",
+    direction = "down",
     class: className = "",
   }: Props = $props();
 
@@ -71,7 +73,10 @@
   {#if open}
     <div
       role="listbox"
-      class="absolute right-0 z-50 mt-1.5 max-h-56 w-full min-w-[180px] overflow-y-auto rounded-xl border border-line bg-elevated p-1 shadow-popover"
+      class="absolute right-0 z-50 max-h-56 w-full min-w-[180px] overflow-y-auto rounded-xl border border-line bg-elevated p-1 shadow-popover {direction ===
+      'up'
+        ? 'bottom-full mb-1.5'
+        : 'mt-1.5'}"
     >
       {#each options as opt (opt.value)}
         {@const active = opt.value === value}

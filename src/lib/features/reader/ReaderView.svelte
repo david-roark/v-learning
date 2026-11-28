@@ -38,7 +38,12 @@
     type ReaderHistoryItem,
   } from "./readerHistory";
   import ReaderLookupPopup, { type LookupAnchorRect } from "./ReaderLookupPopup.svelte";
-  import { stripSubtitleMetadata, tokenizeWithSentences, type TextToken } from "./textParser";
+  import {
+    extractSentenceAtOffset,
+    stripSubtitleMetadata,
+    tokenizeWithSentences,
+    type TextToken,
+  } from "./textParser";
   import YouTubePlayer, { type TranscriptLine } from "./YouTubePlayer.svelte";
 
   interface Props {
@@ -188,6 +193,39 @@
     }
   });
 
+  function extractSelectionSentence(
+    range: Range | null,
+    fallbackContainer: HTMLElement | null,
+  ): string {
+    if (!range) return "";
+    const sentOf = (node: Node) =>
+      (node instanceof Element ? node : node.parentElement)
+        ?.closest("[data-sent]")
+        ?.getAttribute("data-sent")
+        ?.trim() ?? "";
+    const s1 = sentOf(range.startContainer);
+    const s2 = sentOf(range.endContainer);
+    if (s1 && s2 && s1 !== s2) return `${s1} ${s2}`;
+    if (s1 || s2) return s1 || s2;
+
+    const startEl =
+      range.startContainer instanceof Element
+        ? range.startContainer
+        : range.startContainer.parentElement;
+    const container =
+      startEl?.closest("p, h1, h2, h3, blockquote, li") ?? fallbackContainer;
+    if (!container) return "";
+
+    try {
+      const pre = document.createRange();
+      pre.selectNodeContents(container);
+      pre.setEnd(range.startContainer, range.startOffset);
+      return extractSentenceAtOffset(container.textContent ?? "", pre.toString().length);
+    } catch {
+      return "";
+    }
+  }
+
   function handleReaderTextSelect(e: MouseEvent | TouchEvent) {
     if (editing) return;
     const target = e.target as Node | null;
@@ -217,7 +255,9 @@
     lookupOpen = true;
     selectedToken = null;
     manualQuery = cleaned;
-    void lookupAndSelect(cleaned, cleaned.includes(" ") ? cleaned : undefined);
+    const container = inPdf ? pdfTextLayer : inYt ? youtubeContainer : textContainer;
+    const sentence = extractSelectionSentence(range, container) || cleaned;
+    void lookupAndSelect(cleaned, sentence);
   }
 
   function adjustZoom(delta: number) {

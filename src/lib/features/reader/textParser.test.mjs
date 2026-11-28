@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { joinPdfLines, stripSubtitleMetadata, tokenizeWithSentences } from "./textParser.ts";
+import {
+  extractSentenceAtOffset,
+  joinPdfLines,
+  stripSubtitleMetadata,
+  tokenizeWithSentences,
+} from "./textParser.ts";
 
 test("tokenizeWithSentences extracts words and maps each word to its sentence", () => {
   const sample = "Learning English is pragmatic. Consistency makes you resilient!";
@@ -50,4 +55,17 @@ test("stripSubtitleMetadata handles WEBVTT headers and nested tags", () => {
 00:00:03.000 --> 00:00:04.500
 Second line`;
   assert.equal(stripSubtitleMetadata(vtt), "First line Second line");
+});
+
+test("extractSentenceAtOffset returns the full sentence containing a selected word or phrase", () => {
+  const text =
+    "First sentence here. Please look up this\nword in the 3.5 dictionary! Next sentence follows.";
+  const phraseIdx = text.indexOf("look up");
+  assert.equal(
+    extractSentenceAtOffset(text, phraseIdx),
+    "Please look up this word in the 3.5 dictionary!",
+  );
+
+  const firstIdx = text.indexOf("sentence");
+  assert.equal(extractSentenceAtOffset(text, firstIdx), "First sentence here.");
 });

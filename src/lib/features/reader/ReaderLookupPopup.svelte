@@ -223,6 +223,8 @@
             {primaryMeaning || t("reader.noMeaning")}
           </p>
 
+          {@render deckSelector()}
+
           <div class="flex items-center gap-2 pt-1">
             <button
               type="button"
@@ -284,14 +286,15 @@
   {/if}
 {/if}
 
-{#snippet fullContent()}
-  {#if expanded || !lookupResult}
+{#snippet deckSelector()}
+  <div class="space-y-1.5 pt-1">
     <div class="flex items-center gap-1.5">
       {#if decks.length > 0}
         <Select
           options={decks.map((d) => ({ value: d.id, label: d.name }))}
           bind:value={selectedDeckId}
           prefix={t("reader.saveTo")}
+          direction="up"
           class="flex-1"
         />
       {:else}
@@ -300,6 +303,7 @@
       <button
         type="button"
         onclick={() => (creatingDeck = !creatingDeck)}
+        title={t("reader.newDeckPlaceholder")}
         class="shrink-0 rounded-xl border border-line bg-surface p-2 text-muted hover:border-primary/40 hover:text-primary"
       >
         <Plus class="h-3.5 w-3.5" />
@@ -323,7 +327,11 @@
         </button>
       </form>
     {/if}
+  </div>
+{/snippet}
 
+{#snippet fullContent()}
+  {#if expanded || !lookupResult}
     <form onsubmit={onManualSearch} class="flex gap-1.5">
       <div class="relative flex-1">
         <Search class="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
@@ -438,6 +446,8 @@
         </div>
       {/if}
 
+      {@render deckSelector()}
+
       <button
         type="button"
         onclick={onSaveWithContext}
@@ -462,6 +472,7 @@
           class="w-full rounded-xl border border-line bg-subtle p-2 text-xs text-ink placeholder-subtle-ink focus:border-primary focus:bg-surface focus:outline-none"
         ></textarea>
       </div>
+      {@render deckSelector()}
       <button
         type="button"
         onclick={onSaveWithContext}
