@@ -136,7 +136,11 @@
 
 {#if activeDeck}
   <div class="min-h-screen overflow-y-auto bg-canvas px-3 py-4 sm:px-6 sm:py-8">
-    <StudySession deck={activeDeck} onExit={handleExitStudy} />
+    <StudySession
+      deck={activeDeck}
+      matureCards={analytics?.matureCards ?? 0}
+      onExit={handleExitStudy}
+    />
   </div>
 {:else}
   <div class="flex h-screen overflow-hidden bg-canvas">

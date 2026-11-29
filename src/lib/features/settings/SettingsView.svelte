@@ -35,6 +35,9 @@
     resetAppearance,
     THEME_OPTIONS,
   } from "$lib/features/appearance/appearance.svelte";
+  import MascotAvatar from "$lib/features/mascot/MascotAvatar.svelte";
+  import { DEFAULT_MASCOT_NAME } from "$lib/features/mascot/engine";
+  import { MASCOT_SPECIES } from "$lib/features/mascot/registry";
   import { syncApi } from "$lib/features/sync/api";
   import {
     getPendingDriveConflict,
@@ -762,6 +765,94 @@
               class="h-4 w-4 rounded border-line accent-primary"
             />
           </label>
+        </div>
+
+        <!-- Study Mascot -->
+        <div class="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
+          <div>
+            <h3 class="text-sm font-bold text-ink">{t("settings.mascotTitle")}</h3>
+            <p class="mt-0.5 text-xs text-muted">{t("settings.mascotDesc")}</p>
+          </div>
+
+          <label
+            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-subtle bg-subtle p-3.5"
+          >
+            <div>
+              <span class="block text-xs font-bold text-ink">{t("settings.mascotEnabledLabel")}</span>
+              <span class="text-[11px] text-muted">{t("settings.mascotEnabledDesc")}</span>
+            </div>
+            <input
+              type="checkbox"
+              bind:checked={appearance.mascotEnabled}
+              class="h-4 w-4 rounded border-line accent-primary"
+            />
+          </label>
+
+          {#if MASCOT_SPECIES.length > 1}
+            <div class="space-y-2">
+              <span class="block text-xs font-bold text-ink">{t("settings.mascotSpeciesLabel")}</span>
+              <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {#each MASCOT_SPECIES as sp (sp.id)}
+                  {@const selected = appearance.mascotSpecies === sp.id}
+                  <button
+                    type="button"
+                    disabled={!appearance.mascotEnabled}
+                    onclick={() => (appearance.mascotSpecies = sp.id)}
+                    class="relative flex flex-col items-center gap-2.5 rounded-2xl border p-3 text-xs font-bold transition disabled:opacity-50 sm:p-4 {selected
+                      ? 'border-primary bg-primary-soft/50 text-primary ring-2 ring-primary/20'
+                      : 'border-line bg-subtle/60 text-muted hover:border-primary/40 hover:text-ink'}"
+                  >
+                    {#if selected}
+                      <span
+                        class="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-fg shadow-xs"
+                      >
+                        <Check class="h-3 w-3" />
+                      </span>
+                    {/if}
+                    <div
+                      class="flex h-24 w-full items-center justify-center rounded-xl bg-canvas/70 sm:h-28"
+                    >
+                      <MascotAvatar
+                        species={sp.id}
+                        mood={selected ? "celebrating" : "focused"}
+                        stage={3}
+                        size="md"
+                        interactive={false}
+                      />
+                    </div>
+                    <span class="truncate">{t(sp.labelKey)}</span>
+                  </button>
+                {/each}
+              </div>
+            </div>
+          {/if}
+
+          <div class="space-y-1.5">
+            <label for="mascot-name-input" class="block text-xs font-bold text-ink">
+              {t("settings.mascotNameLabel")}
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="mascot-name-input"
+                type="text"
+                maxlength={24}
+                bind:value={appearance.mascotName}
+                placeholder={t("settings.mascotNamePlaceholder")}
+                disabled={!appearance.mascotEnabled}
+                class="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-xs font-medium text-ink outline-none transition focus:border-primary disabled:opacity-50"
+              />
+              {#if appearance.mascotName.trim() !== "" && appearance.mascotName !== DEFAULT_MASCOT_NAME}
+                <button
+                  type="button"
+                  onclick={() => (appearance.mascotName = DEFAULT_MASCOT_NAME)}
+                  class="shrink-0 rounded-xl border border-line bg-subtle px-3 py-2 text-xs font-semibold text-muted transition hover:border-primary/40 hover:text-ink"
+                >
+                  {t("settings.mascotResetName")}
+                </button>
+              {/if}
+            </div>
+            <p class="text-[11px] text-muted">{t("settings.mascotNameHint")}</p>
+          </div>
         </div>
 
         <!-- Language & Typography -->

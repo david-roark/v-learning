@@ -16,6 +16,8 @@
   import { notesApi } from "$lib/features/card-editor/api";
   import NoteFormModal from "$lib/features/card-editor/components/NoteFormModal.svelte";
   import DictationPanel from "$lib/features/dictation/DictationPanel.svelte";
+  import MascotAvatar from "$lib/features/mascot/MascotAvatar.svelte";
+  import { computeMascotStage, resolveMascotName } from "$lib/features/mascot/engine";
   import ShadowingBar from "$lib/features/shadowing/ShadowingBar.svelte";
   import { playWordAudio, speakWithTts, type AudioSpeed } from "$lib/shared/audio";
   import { t } from "$lib/shared/i18n/i18n.svelte";
@@ -34,10 +36,11 @@
 
   interface Props {
     deck: DeckWithStats;
+    matureCards?: number;
     onExit: () => void;
   }
 
-  let { deck, onExit }: Props = $props();
+  let { deck, matureCards = 0, onExit }: Props = $props();
 
   let queue = $state<StudyCard[]>([]);
   let currentIndex = $state(0);
@@ -446,9 +449,24 @@
     <div
       class="flex flex-col items-center justify-center rounded-3xl border border-line bg-surface px-6 py-16 text-center shadow-card"
     >
-      <div class="mb-4 rounded-2xl bg-teal-soft p-4 text-teal">
-        <CheckCircle2 class="h-10 w-10" />
-      </div>
+      {#if appearance.mascotEnabled}
+        <div class="mb-3 flex flex-col items-center gap-2">
+          <MascotAvatar
+            species={appearance.mascotSpecies}
+            mood="celebrating"
+            stage={computeMascotStage(matureCards).stage}
+            size="lg"
+            ariaLabel={resolveMascotName(appearance.mascotName)}
+          />
+          <span class="rounded-full bg-teal-soft px-3 py-1 text-xs font-semibold text-teal">
+            {t("mascot.sessionDone", { name: resolveMascotName(appearance.mascotName) })}
+          </span>
+        </div>
+      {:else}
+        <div class="mb-4 rounded-2xl bg-teal-soft p-4 text-teal">
+          <CheckCircle2 class="h-10 w-10" />
+        </div>
+      {/if}
       <h3 class="text-xl font-bold text-ink">{t("study.doneTitle")}</h3>
       <p class="mt-2 text-sm text-muted">
         {t("study.doneDesc", { count: completedCount, name: deck.name })}

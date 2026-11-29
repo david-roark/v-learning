@@ -15,6 +15,8 @@
     Volume2,
   } from "@lucide/svelte";
   import { playWordAudio } from "$lib/shared/audio";
+  import { appearance } from "$lib/features/appearance/appearance.svelte";
+  import MascotCard from "$lib/features/mascot/MascotCard.svelte";
   import type { NavTab } from "$lib/shared/components/Sidebar.svelte";
   import { t } from "$lib/shared/i18n/i18n.svelte";
   import type { AnalyticsSummary, DailyStats, DeckWithStats } from "$lib/shared/types";
@@ -227,6 +229,10 @@
       </div>
     </div>
   </div>
+
+  {#if appearance.mascotEnabled}
+    <MascotCard {stats} {analytics} onCustomize={() => onNavigate("settings")} />
+  {/if}
 
   <!-- KPI Strip -->
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">

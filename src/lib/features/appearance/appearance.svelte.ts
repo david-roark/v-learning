@@ -1,3 +1,9 @@
+import {
+  DEFAULT_MASCOT_NAME,
+  DEFAULT_MASCOT_SPECIES,
+  normalizeMascotSpecies,
+} from "$lib/features/mascot/engine";
+import type { MascotSpeciesId } from "$lib/features/mascot/types";
 import type { FlashcardStudyMode } from "$lib/shared/types";
 
 export type ThemeId =
@@ -18,6 +24,9 @@ export interface AppearanceSettings {
   defaultDesiredRetention: number;
   autoPlayAudioOnReveal: boolean;
   defaultStudyMode: FlashcardStudyMode;
+  mascotEnabled: boolean;
+  mascotSpecies: MascotSpeciesId;
+  mascotName: string;
 }
 
 export interface ThemeOption {
@@ -143,6 +152,9 @@ const DEFAULT_SETTINGS: AppearanceSettings = {
   defaultDesiredRetention: 90,
   autoPlayAudioOnReveal: false,
   defaultStudyMode: "recognition",
+  mascotEnabled: true,
+  mascotSpecies: DEFAULT_MASCOT_SPECIES,
+  mascotName: DEFAULT_MASCOT_NAME,
 };
 
 function normalizeTheme(rawTheme: unknown): ThemeId {
@@ -163,6 +175,7 @@ function loadInitial(): AppearanceSettings {
       ...DEFAULT_SETTINGS,
       ...parsed,
       theme: normalizeTheme(parsed.theme),
+      mascotSpecies: normalizeMascotSpecies(parsed.mascotSpecies),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

@@ -392,3 +392,422 @@
   background-color: rgba(245, 158, 11, 0.78);
   color: inherit;
 }
+
+.mascot-float {
+  animation: mascot-float 3.4s ease-in-out infinite;
+}
+
+.mascot-breathe-slow {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: mascot-breathe-slow 4.5s ease-in-out infinite;
+}
+
+.mascot-celebrate-bounce {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: mascot-celebrate-bounce 0.92s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.mascot-worry-shake {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: mascot-worry-shake 0.44s ease-in-out infinite;
+}
+
+.mascot-zen-float {
+  animation: mascot-zen-float 4.8s ease-in-out infinite;
+}
+
+.mascot-action-hop {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: mascot-action-hop 0.65s cubic-bezier(0.28, 0.84, 0.42, 1);
+}
+
+.mascot-action-quack {
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+  animation: mascot-action-quack 0.52s ease-in-out;
+}
+
+.mascot-action-wiggle {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: mascot-action-wiggle 0.58s ease-in-out;
+}
+
+.mascot-action-cheer {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: mascot-action-cheer 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mascot-action-sparkle {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: mascot-action-sparkle 0.65s ease-in-out;
+}
+
+.mascot-blink {
+  transform-origin: 60px 45px;
+  animation: mascot-blink 4.6s infinite;
+}
+
+.mascot-blink-pot {
+  transform-origin: 60px 79px;
+  animation: mascot-blink 4.6s infinite;
+}
+
+.mascot-tassel-sway {
+  transform-origin: 83px 21px;
+  animation: mascot-tassel-sway 2.5s ease-in-out infinite;
+}
+
+.mascot-scarf-flutter {
+  transform-origin: 69px 66px;
+  animation: mascot-scarf-flutter 2.1s ease-in-out infinite;
+}
+
+.mascot-wing-flap-left {
+  transform-origin: 36px 74px;
+  animation: mascot-wing-flap-left 0.4s ease-in-out infinite alternate;
+}
+
+.mascot-wing-flap-right {
+  transform-origin: 84px 74px;
+  animation: mascot-wing-flap-right 0.4s ease-in-out infinite alternate;
+}
+
+.mascot-tuft-wiggle {
+  transform-origin: 60px 26px;
+  animation: mascot-tuft-wiggle 2.2s ease-in-out infinite;
+}
+
+.mascot-nod {
+  transform-origin: 60px 58px;
+  animation: mascot-nod 3.8s ease-in-out infinite;
+}
+
+.mascot-sweat-drop {
+  animation: mascot-sweat-drop 1.55s ease-in infinite;
+}
+
+.mascot-quack-wave {
+  animation: mascot-quack-wave 0.6s ease-out;
+}
+
+.mascot-book-bob {
+  animation: mascot-book-bob 2.2s ease-in-out infinite;
+}
+
+.mascot-egg-wobble {
+  transform-origin: 60px 96px;
+  animation: mascot-egg-wobble 2.8s ease-in-out infinite;
+}
+
+.mascot-aura-pulse {
+  transform-origin: 60px 62px;
+  animation: mascot-aura-pulse 7s linear infinite;
+}
+
+.mascot-sparkle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: mascot-sparkle 1.4s ease-in-out infinite;
+}
+
+.mascot-zzz {
+  animation: mascot-zzz 2.6s ease-in-out infinite;
+}
+
+.mascot-glasses-glint {
+  animation: mascot-glasses-glint 3.2s ease-in-out infinite;
+}
+
+@keyframes mascot-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes mascot-breathe-slow {
+  0%,
+  100% {
+    transform: scaleY(1) translateY(0px);
+  }
+  50% {
+    transform: scaleY(0.97) translateY(1.6px);
+  }
+}
+
+@keyframes mascot-celebrate-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  32% {
+    transform: translateY(-8px) scale(0.96, 1.05);
+  }
+  62% {
+    transform: translateY(1px) scale(1.04, 0.96);
+  }
+}
+
+@keyframes mascot-worry-shake {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-2px) rotate(-1.4deg);
+  }
+  75% {
+    transform: translateX(2px) rotate(1.4deg);
+  }
+}
+
+@keyframes mascot-zen-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+
+@keyframes mascot-action-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.03, 0.96);
+  }
+  45% {
+    transform: translateY(-11px) scale(0.95, 1.06);
+  }
+}
+
+@keyframes mascot-action-quack {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.05, 0.96) rotate(-3deg);
+  }
+  70% {
+    transform: scale(0.98, 1.03) rotate(2deg);
+  }
+}
+
+@keyframes mascot-action-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes mascot-action-cheer {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-9px) scale(1.06);
+  }
+}
+
+@keyframes mascot-action-sparkle {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0px rgba(245, 158, 11, 0));
+  }
+  50% {
+    transform: scale(1.04);
+    filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+  }
+}
+
+@keyframes mascot-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes mascot-tassel-sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes mascot-scarf-flutter {
+  0%,
+  100% {
+    transform: rotate(0deg) skewX(0deg);
+  }
+  50% {
+    transform: rotate(-6deg) skewX(-4deg);
+  }
+}
+
+@keyframes mascot-wing-flap-left {
+  0% {
+    transform: rotate(6deg);
+  }
+  100% {
+    transform: rotate(30deg);
+  }
+}
+
+@keyframes mascot-wing-flap-right {
+  0% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: rotate(-30deg);
+  }
+}
+
+@keyframes mascot-tuft-wiggle {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes mascot-nod {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(5deg) translateY(2px);
+  }
+}
+
+@keyframes mascot-sweat-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+@keyframes mascot-quack-wave {
+  0% {
+    opacity: 0.95;
+    transform: translateX(0) scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(4px) scale(1.08);
+  }
+}
+
+@keyframes mascot-book-bob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes mascot-egg-wobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-1.5deg);
+  }
+  75% {
+    transform: rotate(1.5deg);
+  }
+}
+
+@keyframes mascot-aura-pulse {
+  0% {
+    transform: rotate(0deg) scale(0.98);
+    opacity: 0.65;
+  }
+  50% {
+    transform: rotate(180deg) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg) scale(0.98);
+    opacity: 0.65;
+  }
+}
+
+@keyframes mascot-sparkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes mascot-zzz {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translate(0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(2px, -3px);
+  }
+}
+
+@keyframes mascot-glasses-glint {
+  0%,
+  70%,
+  100% {
+    opacity: 0.3;
+  }
+  85% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="mascot-"] {
+    animation: none !important;
+  }
+}
