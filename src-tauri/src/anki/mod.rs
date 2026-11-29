@@ -418,9 +418,7 @@ pub fn import_apkg_reader<R: Read + Seek>(
         let anki = anki_conn?;
         let model_fields = load_model_fields(&anki);
 
-        let has_mid = anki
-            .prepare("SELECT mid, flds FROM notes LIMIT 0")
-            .is_ok();
+        let has_mid = anki.prepare("SELECT mid, flds FROM notes LIMIT 0").is_ok();
 
         let mut raw_notes: Vec<(Option<i64>, String)> = Vec::new();
         if has_mid {
@@ -608,7 +606,8 @@ mod tests {
     #[test]
     fn import_apkg_path_maps_named_anki_model_fields_and_clozes() {
         let anki_tmp = std::env::temp_dir().join(format!("test_anki_named_{}.db", Uuid::new_v4()));
-        let apkg_tmp = std::env::temp_dir().join(format!("test_anki_named_{}.apkg", Uuid::new_v4()));
+        let apkg_tmp =
+            std::env::temp_dir().join(format!("test_anki_named_{}.apkg", Uuid::new_v4()));
         {
             let anki = Connection::open(&anki_tmp).expect("create anki db");
             anki.execute_batch(

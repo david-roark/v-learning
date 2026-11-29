@@ -171,7 +171,9 @@
           <p class="mt-4 text-[11px] text-muted">
             {t("games.bestRecord")}
             <strong class="text-amber">
-              {bestScores.quiz !== undefined ? t("games.scorePoints", { score: bestScores.quiz }) : "—"}
+              {bestScores.quiz !== undefined
+                ? t("games.scorePoints", { score: bestScores.quiz })
+                : "—"}
             </strong>
           </p>
         </button>
@@ -191,7 +193,9 @@
           <p class="mt-4 text-[11px] text-muted">
             {t("games.bestRecord")}
             <strong class="text-amber">
-              {bestScores.audio !== undefined ? t("games.scorePoints", { score: bestScores.audio }) : "—"}
+              {bestScores.audio !== undefined
+                ? t("games.scorePoints", { score: bestScores.audio })
+                : "—"}
             </strong>
           </p>
         </button>
@@ -214,7 +218,9 @@
           <p class="mt-4 text-[11px] text-muted">
             {t("games.bestRecord")}
             <strong class="text-amber">
-              {bestScores.cloze !== undefined ? t("games.scorePoints", { score: bestScores.cloze }) : "—"}
+              {bestScores.cloze !== undefined
+                ? t("games.scorePoints", { score: bestScores.cloze })
+                : "—"}
             </strong>
           </p>
         </button>
@@ -237,7 +243,9 @@
           <p class="mt-4 text-[11px] text-muted">
             {t("games.bestRecord")}
             <strong class="text-amber">
-              {bestScores.scramble !== undefined ? t("games.scorePoints", { score: bestScores.scramble }) : "—"}
+              {bestScores.scramble !== undefined
+                ? t("games.scorePoints", { score: bestScores.scramble })
+                : "—"}
             </strong>
           </p>
         </button>

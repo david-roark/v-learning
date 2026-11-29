@@ -306,7 +306,9 @@
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-base font-extrabold text-ink">{entry.word}</span>
             {#if entry.matchedForm}
-              <span class="rounded bg-amber-soft px-1.5 py-0.5 text-[11px] font-semibold text-amber">
+              <span
+                class="rounded bg-amber-soft px-1.5 py-0.5 text-[11px] font-semibold text-amber"
+              >
                 ← {entry.matchedForm}
               </span>
             {/if}
@@ -393,7 +395,9 @@
               {/each}
             </div>
           {:else}
-            <p class="text-sm font-semibold text-teal">{entry.meaningVi ?? entry.meaningEn ?? "—"}</p>
+            <p class="text-sm font-semibold text-teal">
+              {entry.meaningVi ?? entry.meaningEn ?? "—"}
+            </p>
             {#if entry.meaningVi && entry.meaningEn}
               <p class="text-xs text-muted">{entry.meaningEn}</p>
             {/if}

@@ -1,4 +1,16 @@
-const ALLOWED_TAGS = new Set(["B", "STRONG", "I", "EM", "U", "S", "MARK", "SPAN", "BR", "P", "DIV"]);
+const ALLOWED_TAGS = new Set([
+  "B",
+  "STRONG",
+  "I",
+  "EM",
+  "U",
+  "S",
+  "MARK",
+  "SPAN",
+  "BR",
+  "P",
+  "DIV",
+]);
 const SAFE_COLOR_RE =
   /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)|var\(--[a-zA-Z0-9-]+\))$/;
 

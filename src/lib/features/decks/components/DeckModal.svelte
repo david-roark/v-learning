@@ -169,11 +169,7 @@
             disabled={saving}
             class="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
           >
-            {saving
-              ? t("common.saving")
-              : editDeck
-                ? t("decks.saveBtn")
-                : t("decks.createBtn")}
+            {saving ? t("common.saving") : editDeck ? t("decks.saveBtn") : t("decks.createBtn")}
           </button>
         </div>
       </form>

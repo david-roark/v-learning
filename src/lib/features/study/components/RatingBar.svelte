@@ -21,8 +21,7 @@
       rating: 1,
       labelKey: "study.again",
       key: "1",
-      classes:
-        "bg-fsrs-again-bg border-fsrs-again-border text-fsrs-again-fg hover:brightness-95",
+      classes: "bg-fsrs-again-bg border-fsrs-again-border text-fsrs-again-fg hover:brightness-95",
       getInterval: (i) => i.again,
     },
     {
@@ -57,7 +56,9 @@
       onclick={() => onRate(opt.rating)}
       class="flex flex-col items-center rounded-2xl border px-1.5 py-2.5 transition disabled:opacity-50 sm:px-3 sm:py-3 {opt.classes}"
     >
-      <span class="text-[11px] font-semibold opacity-80 sm:text-xs">{opt.getInterval(intervals)}</span>
+      <span class="text-[11px] font-semibold opacity-80 sm:text-xs"
+        >{opt.getInterval(intervals)}</span
+      >
       <span class="mt-0.5 text-xs font-bold sm:text-sm">{t(opt.labelKey)}</span>
       <span
         class="mt-1 hidden rounded border border-current/20 bg-surface/60 px-1.5 py-0.5 font-mono text-[10px] opacity-75 sm:inline"

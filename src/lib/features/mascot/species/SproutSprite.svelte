@@ -147,7 +147,13 @@
         stroke-width="1.5"
         stroke-linejoin="round"
       />
-      <path d="M58 17.5 Q59 15.5 60.5 16.5" fill="none" stroke="#ffe4e6" stroke-width="1.3" stroke-linecap="round" />
+      <path
+        d="M58 17.5 Q59 15.5 60.5 16.5"
+        fill="none"
+        stroke="#ffe4e6"
+        stroke-width="1.3"
+        stroke-linecap="round"
+      />
     {/if}
 
     <!-- Stage 4: Layered Pink Blossom -->
@@ -164,10 +170,38 @@
     <!-- Stage 5: Radiant Golden-Pink Multi-Petal Lotus Blossom -->
     {#if stage === 5}
       <g stroke="#5c3d2e" stroke-width="1.2" stroke-linejoin="round">
-        <ellipse cx="52.5" cy="18" rx="5.5" ry="4.2" transform="rotate(-25 52.5 18)" fill="#fde047" />
-        <ellipse cx="67.5" cy="18" rx="5.5" ry="4.2" transform="rotate(25 67.5 18)" fill="#fde047" />
-        <ellipse cx="56" cy="12.5" rx="4.5" ry="5.5" transform="rotate(-18 56 12.5)" fill="#fda4af" />
-        <ellipse cx="64" cy="12.5" rx="4.5" ry="5.5" transform="rotate(18 64 12.5)" fill="#fda4af" />
+        <ellipse
+          cx="52.5"
+          cy="18"
+          rx="5.5"
+          ry="4.2"
+          transform="rotate(-25 52.5 18)"
+          fill="#fde047"
+        />
+        <ellipse
+          cx="67.5"
+          cy="18"
+          rx="5.5"
+          ry="4.2"
+          transform="rotate(25 67.5 18)"
+          fill="#fde047"
+        />
+        <ellipse
+          cx="56"
+          cy="12.5"
+          rx="4.5"
+          ry="5.5"
+          transform="rotate(-18 56 12.5)"
+          fill="#fda4af"
+        />
+        <ellipse
+          cx="64"
+          cy="12.5"
+          rx="4.5"
+          ry="5.5"
+          transform="rotate(18 64 12.5)"
+          fill="#fda4af"
+        />
         <ellipse cx="60" cy="11" rx="4.2" ry="6" fill="#fb7185" />
         <circle cx="60" cy="17.8" r="4.3" fill="#f59e0b" />
         <circle cx="58.8" cy="16.6" r="1.2" fill="#fef3c7" stroke="none" />
@@ -194,13 +228,26 @@
     stroke="#5c3d2e"
     stroke-width="2.1"
   />
-  <line x1="36.5" y1="58" x2="69" y2="58" stroke="#fff7ed" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
+  <line
+    x1="36.5"
+    y1="58"
+    x2="69"
+    y2="58"
+    stroke="#fff7ed"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    opacity="0.85"
+  />
 
   <!-- Stage 2: Tied Bow Ribbon with Tails -->
   {#if stage === 2}
     <g stroke="#5c3d2e" stroke-width="1.3" stroke-linejoin="round">
       <path d="M38 66 Q60 69.5 82 66 L81.2 70.5 Q60 74 38.8 70.5 Z" fill="#7c3aed" />
-      <path d="M58 70 L53 77 L57 76 Z M62 70 L67 77 L63 76 Z" fill="#14b8a6" class="mascot-scarf-flutter" />
+      <path
+        d="M58 70 L53 77 L57 76 Z M62 70 L67 77 L63 76 Z"
+        fill="#14b8a6"
+        class="mascot-scarf-flutter"
+      />
       <path d="M60 69.5 C55 66 51 67 52 70.5 C53 73 57 72 60 69.5 Z" fill="#8b5cf6" />
       <path d="M60 69.5 C65 66 69 67 68 70.5 C67 73 63 72 60 69.5 Z" fill="#8b5cf6" />
       <circle cx="60" cy="69.5" r="2.4" fill="#14b8a6" />
@@ -213,20 +260,80 @@
 
   <!-- Eyes on Pot -->
   {#if action === "cheer"}
-    <path d="M44.5 81 C46.5 74.5 51.5 74.5 53.5 81" fill="none" stroke="#5c3d2e" stroke-width="2.6" stroke-linecap="round" />
-    <path d="M66.5 81 C68.5 74.5 73.5 74.5 75.5 81" fill="none" stroke="#5c3d2e" stroke-width="2.6" stroke-linecap="round" />
+    <path
+      d="M44.5 81 C46.5 74.5 51.5 74.5 53.5 81"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="2.6"
+      stroke-linecap="round"
+    />
+    <path
+      d="M66.5 81 C68.5 74.5 73.5 74.5 75.5 81"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="2.6"
+      stroke-linecap="round"
+    />
   {:else if mood === "sleepy" && action === "idle"}
-    <path d="M44.5 79.5 C46.8 83.2 51.2 83.2 53.5 79.5" fill="none" stroke="#5c3d2e" stroke-width="2.2" stroke-linecap="round" />
-    <path d="M66.5 79.5 C68.8 83.2 73.2 83.2 75.5 79.5" fill="none" stroke="#5c3d2e" stroke-width="2.2" stroke-linecap="round" />
+    <path
+      d="M44.5 79.5 C46.8 83.2 51.2 83.2 53.5 79.5"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="2.2"
+      stroke-linecap="round"
+    />
+    <path
+      d="M66.5 79.5 C68.8 83.2 73.2 83.2 75.5 79.5"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="2.2"
+      stroke-linecap="round"
+    />
   {:else if mood === "celebrating"}
-    <path d="M45 81 C47 75.4 51 75.4 53 81" fill="none" stroke="#5c3d2e" stroke-width="2.5" stroke-linecap="round" />
-    <path d="M67 81 C69 75.4 73 75.4 75 81" fill="none" stroke="#5c3d2e" stroke-width="2.5" stroke-linecap="round" />
+    <path
+      d="M45 81 C47 75.4 51 75.4 53 81"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="2.5"
+      stroke-linecap="round"
+    />
+    <path
+      d="M67 81 C69 75.4 73 75.4 75 81"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="2.5"
+      stroke-linecap="round"
+    />
   {:else if mood === "zen"}
-    <path d="M45 80 C47.2 76.8 50.8 76.8 53 80" fill="none" stroke="#5c3d2e" stroke-width="2.2" stroke-linecap="round" />
-    <path d="M67 80 C69.2 76.8 72.8 76.8 75 80" fill="none" stroke="#5c3d2e" stroke-width="2.2" stroke-linecap="round" />
+    <path
+      d="M45 80 C47.2 76.8 50.8 76.8 53 80"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="2.2"
+      stroke-linecap="round"
+    />
+    <path
+      d="M67 80 C69.2 76.8 72.8 76.8 75 80"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="2.2"
+      stroke-linecap="round"
+    />
   {:else if mood === "worried"}
-    <path d="M43.5 73.8 Q48 72.8 52.5 71.2" fill="none" stroke="#5c3d2e" stroke-width="1.8" stroke-linecap="round" />
-    <path d="M76.5 73.8 Q72 72.8 67.5 71.2" fill="none" stroke="#5c3d2e" stroke-width="1.8" stroke-linecap="round" />
+    <path
+      d="M43.5 73.8 Q48 72.8 52.5 71.2"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="1.8"
+      stroke-linecap="round"
+    />
+    <path
+      d="M76.5 73.8 Q72 72.8 67.5 71.2"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="1.8"
+      stroke-linecap="round"
+    />
     <ellipse cx="49" cy="79.8" rx="3.4" ry="3.7" fill="#5c3d2e" />
     <ellipse cx="71" cy="79.8" rx="3.4" ry="3.7" fill="#5c3d2e" />
     <circle cx="50.3" cy="78.4" r="1.3" fill="#ffffff" />
@@ -255,8 +362,18 @@
       <path d="M55 79 Q60 76.6 65 79" />
       <line x1="38" y1="77.8" x2="42.8" y2="79" stroke-width="1.5" />
       <line x1="82" y1="77.8" x2="77.2" y2="79" stroke-width="1.5" />
-      <path d="M44.8 75.7 L48.2 79.2" stroke="#ffffff" stroke-width="1.5" class="mascot-glasses-glint" />
-      <path d="M66.8 75.7 L70.2 79.2" stroke="#ffffff" stroke-width="1.5" class="mascot-glasses-glint" />
+      <path
+        d="M44.8 75.7 L48.2 79.2"
+        stroke="#ffffff"
+        stroke-width="1.5"
+        class="mascot-glasses-glint"
+      />
+      <path
+        d="M66.8 75.7 L70.2 79.2"
+        stroke="#ffffff"
+        stroke-width="1.5"
+        class="mascot-glasses-glint"
+      />
     </g>
   {/if}
 
@@ -273,7 +390,13 @@
       class="mascot-quack-wave"
     />
   {:else}
-    <path d="M55 86.2 Q60 90.5 65 86.2" fill="none" stroke="#5c3d2e" stroke-width="1.85" stroke-linecap="round" />
+    <path
+      d="M55 86.2 Q60 90.5 65 86.2"
+      fill="none"
+      stroke="#5c3d2e"
+      stroke-width="1.85"
+      stroke-linecap="round"
+    />
   {/if}
 
   <!-- Stage 4: Open Hardcover Book -->

@@ -45,7 +45,7 @@ export const vi = {
   "search.title": "Tìm nhanh",
   "search.placeholder": "Nhập tên bộ thẻ để học, hoặc gõ từ tiếng Anh để tra từ điển...",
   "search.decksSection": "Bộ thẻ phù hợp",
-  "search.lookupAction": "Tra từ \"{query}\" trong Từ điển",
+  "search.lookupAction": 'Tra từ "{query}" trong Từ điển',
   "search.empty": "Nhập từ khóa để tìm bộ thẻ hoặc tra từ điển.",
   "search.dueBadge": "{count} cần ôn",
 
@@ -103,7 +103,8 @@ export const vi = {
   "decks.addWord": "Thêm từ",
   "decks.manageWords": "Quản lý từ",
   "decks.deleteTitle": "Xóa bộ thẻ?",
-  "decks.deleteDesc": "Bộ thẻ \"{name}\" cùng toàn bộ {count} thẻ và lịch sử ôn tập sẽ bị xóa vĩnh viễn.",
+  "decks.deleteDesc":
+    'Bộ thẻ "{name}" cùng toàn bộ {count} thẻ và lịch sử ôn tập sẽ bị xóa vĩnh viễn.',
   "decks.createTitle": "Tạo bộ thẻ mới",
   "decks.editTitle": "Chỉnh sửa bộ thẻ",
   "decks.saveBtn": "Lưu thay đổi",
@@ -127,14 +128,14 @@ export const vi = {
   "notes.noMatch": "Không có thẻ nào khớp với từ khóa.",
   "notes.selectPrompt": "Chọn một từ bên trái để xem chi tiết hoặc chỉnh sửa nhanh.",
   "notes.deleteTitle": "Xóa thẻ này?",
-  "notes.deleteDesc": "Từ \"{word}\" và lịch sử ôn tập FSRS của thẻ sẽ bị xóa vĩnh viễn.",
+  "notes.deleteDesc": 'Từ "{word}" và lịch sử ôn tập FSRS của thẻ sẽ bị xóa vĩnh viễn.',
   "notes.bulkDeleteTitle": "Xóa {count} thẻ đã chọn?",
   "notes.bulkDeleteDesc": "Toàn bộ {count} thẻ đã chọn và lịch sử ôn tập sẽ bị xóa vĩnh viễn.",
   "notes.bulkDeleteBtn": "Xóa đã chọn ({count})",
   "notes.exportCsv": "Xuất CSV",
   "notes.selectAll": "Chọn tất cả trang này",
   "notes.starredFilter": "★ Đánh dấu sao",
-  "notes.createModalTitle": "Thêm thẻ mới vào \"{name}\"",
+  "notes.createModalTitle": 'Thêm thẻ mới vào "{name}"',
   "notes.editModalTitle": "Chỉnh sửa thẻ — {name}",
   "notes.cardType": "Loại thẻ",
   "notes.typeVocab": "Từ vựng (Vocab)",
@@ -158,7 +159,7 @@ export const vi = {
   "notes.addCard": "Thêm thẻ",
   "notes.validationRequired": "Vui lòng nhập từ vựng và nghĩa.",
   "notes.updatedToast": "Đã cập nhật ghi chú!",
-  "notes.addedToast": "Đã thêm \"{word}\" vào {deck}!",
+  "notes.addedToast": 'Đã thêm "{word}" vào {deck}!',
 
   "explorer.title": "Kho từ đã lưu toàn cục",
   "explorer.subtitle": "Tìm kiếm, lọc và chỉnh sửa tất cả từ vựng trên mọi bộ thẻ.",
@@ -170,7 +171,8 @@ export const vi = {
   "import.dropzoneTitle": "Kéo thả file CSV/TSV hoặc nhấn để chọn",
   "import.dropzoneHint": "Hỗ trợ .csv, .tsv (UTF-8) hoặc .apkg nhỏ (<10MB)",
   "import.pickApkg": "Chọn file Anki (.apkg)",
-  "import.apkgLargeHint": "File .apkg lớn hơn 10MB — hãy nhấn nút \"Chọn file Anki (.apkg)\" để đọc trực tiếp từ ổ đĩa (tránh tràn bộ nhớ).",
+  "import.apkgLargeHint":
+    'File .apkg lớn hơn 10MB — hãy nhấn nút "Chọn file Anki (.apkg)" để đọc trực tiếp từ ổ đĩa (tránh tràn bộ nhớ).',
   "import.downloadSample": "Tải file CSV mẫu",
   "import.targetDeck": "Bộ thẻ đích",
   "import.createNewDeck": "+ Tạo bộ thẻ mới",
@@ -185,10 +187,11 @@ export const vi = {
   "import.colTags": "Nhãn (Tags)",
   "import.none": "-- Không dùng --",
   "import.previewTitle": "Xem trước ({count} dòng đầu)",
-  "import.validationSummary": "Kiểm tra dữ liệu: {valid} dòng hợp lệ · {invalid} dòng thiếu từ/nghĩa (sẽ bỏ qua)",
+  "import.validationSummary":
+    "Kiểm tra dữ liệu: {valid} dòng hợp lệ · {invalid} dòng thiếu từ/nghĩa (sẽ bỏ qua)",
   "import.startCsv": "Nhập {count} từ hợp lệ",
   "import.importing": "Đang nhập ({done}/{total})...",
-  "import.apkgSuccess": "Đã import \"{name}\": {imported} thẻ mới ({skipped} bỏ qua).",
+  "import.apkgSuccess": 'Đã import "{name}": {imported} thẻ mới ({skipped} bỏ qua).',
   "import.csvSuccess": "Đã nhập {imported} từ vựng thành công ({skipped} dòng bỏ qua).",
   "import.needMapping": "Vui lòng chọn cột Từ vựng và cột Nghĩa.",
   "import.needDeckName": "Vui lòng nhập tên bộ thẻ mới.",
@@ -200,7 +203,7 @@ export const vi = {
   "study.cardProgress": "Thẻ {current} / {total}",
   "study.loadingQueue": "Đang tải hàng đợi ôn tập...",
   "study.doneTitle": "Hoàn thành phiên học!",
-  "study.doneDesc": "Bạn đã ôn xong {count} thẻ trong bộ \"{name}\".",
+  "study.doneDesc": 'Bạn đã ôn xong {count} thẻ trong bộ "{name}".',
   "study.aiPracticeBtn": "Luyện đặt câu với AI ({count} từ)",
   "study.backToDecks": "Về danh sách bộ thẻ",
   "study.showAnswer": "Hiện đáp án",
@@ -212,7 +215,8 @@ export const vi = {
   "study.hard": "Khó",
   "study.good": "Nhớ",
   "study.easy": "Dễ",
-  "study.shortcuts": "Space lật thẻ · 1-4 chấm điểm · R phát âm · S gắn sao · E sửa · F toàn màn hình · ? phím tắt",
+  "study.shortcuts":
+    "Space lật thẻ · 1-4 chấm điểm · R phát âm · S gắn sao · E sửa · F toàn màn hình · ? phím tắt",
   "study.shortcutsTitle": "Phím tắt Focus Study Mode",
   "study.themeClean": "Sáng",
   "study.themeWarm": "Giấy",
@@ -249,7 +253,8 @@ export const vi = {
   "study.micError": "Không thể truy cập micro. Hãy kiểm tra quyền ghi âm.",
   "study.aiModalTitle": "Luyện đặt câu với AI",
   "study.aiModalDesc": "Hãy viết 1–2 câu tiếng Anh sử dụng các từ vừa ôn:",
-  "study.aiModalPlaceholder": "Ví dụ: Despite the inevitable challenges, she remained pragmatic and resilient.",
+  "study.aiModalPlaceholder":
+    "Ví dụ: Despite the inevitable challenges, she remained pragmatic and resilient.",
   "study.aiEvaluating": "AI đang chấm...",
   "study.aiEvaluateBtn": "Chấm câu",
 
@@ -269,7 +274,8 @@ export const vi = {
   "reader.loadingTarget": "Đang tải nội dung: {target}...",
   "reader.historyTitle": "Thư viện & Lịch sử đọc",
   "reader.clearAll": "Xóa tất cả",
-  "reader.historyEmpty": "Chưa có lịch sử đọc gần đây. Hãy mở file sách, dán văn bản hoặc nhập URL ở trên.",
+  "reader.historyEmpty":
+    "Chưa có lịch sử đọc gần đây. Hãy mở file sách, dán văn bản hoặc nhập URL ở trên.",
   "reader.filterAll": "Tất cả",
   "reader.filterPdf": "PDF / EPUB",
   "reader.filterWeb": "Bài báo",
@@ -296,7 +302,8 @@ export const vi = {
   "reader.subtitlesCount": "Phụ đề ({count} dòng)",
   "reader.autoFollow": "Tự cuộn theo video",
   "reader.loopSentence": "Lặp câu hiện tại",
-  "reader.noSubtitles": "Video này không có phụ đề tiếng Anh tự động. Bạn có thể mở file .srt/.vtt để khai thác câu.",
+  "reader.noSubtitles":
+    "Video này không có phụ đề tiếng Anh tự động. Bạn có thể mở file .srt/.vtt để khai thác câu.",
   "reader.jumpToSegment": "Tua tới đoạn này",
   "reader.prevSentence": "Câu trước",
   "reader.nextSentence": "Câu tiếp theo",
@@ -335,7 +342,8 @@ export const vi = {
   "dictionary.packInstalling": "Đang cài ({pct}%)...",
   "dictionary.packRemove": "Gỡ",
   "dictionary.packStats": "{words} từ gốc · {senses} nghĩa · {forms} biến thể hình thái",
-  "dictionary.packHint": "Chọn file dict-modern.db hoặc dict-full.db từ scripts/dict-builder/ để tra biến thể từ & FTS5.",
+  "dictionary.packHint":
+    "Chọn file dict-modern.db hoặc dict-full.db từ scripts/dict-builder/ để tra biến thể từ & FTS5.",
   "dictionary.tsvTitle": "Hoặc Import file thủ công (.tsv / .txt)",
   "dictionary.tsvFormat": "Định dạng mỗi dòng: word[TAB]ipa[TAB]pos[TAB]meaning_vi[TAB]example",
   "dictionary.tsvChoose": "Chọn file .tsv / .txt",
@@ -352,7 +360,8 @@ export const vi = {
   "games.subtitle": "Ôn tập từ vựng qua 5 trò chơi nhanh (không làm thay đổi lịch ôn FSRS).",
   "games.recent20": "20 từ mới thêm gần đây",
   "games.loadingWords": "Đang tải từ vựng...",
-  "games.needMinWords": "Cần tối thiểu 4 từ vựng trong nguồn đã chọn để bắt đầu chơi (hiện có {count} từ).",
+  "games.needMinWords":
+    "Cần tối thiểu 4 từ vựng trong nguồn đã chọn để bắt đầu chơi (hiện có {count} từ).",
   "games.chooseOther": "Chọn mini-game khác",
   "games.sourceCount": "Nguồn: {count} từ",
   "games.bestRecord": "Kỷ lục:",
@@ -453,7 +462,8 @@ export const vi = {
   "settings.theme.darkSlateDesc": "Nền tối dịu · Học ban đêm không mỏi mắt",
   "settings.theme.midnightOledDesc": "Đen tuyền OLED · Tiết kiệm pin",
   "settings.autoSepiaLabel": "Tự động chuyển Warm Sepia khi mở Smart Reader",
-  "settings.autoSepiaDesc": "Áp dụng nền giấy ngà chống lóa mắt trong lúc đọc bài và tự khôi phục khi thoát.",
+  "settings.autoSepiaDesc":
+    "Áp dụng nền giấy ngà chống lóa mắt trong lúc đọc bài và tự khôi phục khi thoát.",
   "settings.languageLabel": "Ngôn ngữ hiển thị (Language)",
   "settings.languageDesc": "Chuyển đổi tức thì ngôn ngữ giao diện.",
   "settings.fontUiLabel": "Font chữ giao diện",
@@ -461,7 +471,8 @@ export const vi = {
   "settings.fontSizeLabel": "Cỡ chữ toàn ứng dụng",
   "settings.previewMeaning": "có mặt ở khắp mọi nơi (Tiếng Việt & English)",
   "settings.fsrsTitle": "Cấu hình mặc định FSRS & Phiên học",
-  "settings.fsrsDesc": "Áp dụng làm giá trị mặc định khi tạo bộ thẻ mới và hành vi trong Focus Study Mode.",
+  "settings.fsrsDesc":
+    "Áp dụng làm giá trị mặc định khi tạo bộ thẻ mới và hành vi trong Focus Study Mode.",
   "settings.defaultRetention": "Tỷ lệ ghi nhớ mục tiêu mặc định",
   "settings.defaultNewPerDay": "Số thẻ mới mặc định mỗi ngày",
   "settings.autoPlayReveal": "Tự động phát âm khi lật thẻ Flashcard",
@@ -489,11 +500,13 @@ export const vi = {
   "settings.syncRestoreBtn": "Khôi phục",
   "settings.media.title": "Dung lượng Ảnh & Âm thanh Offline",
   "settings.media.folderLabel": "Thư mục:",
-  "settings.media.summary": "{totalFiles} file ({totalSize}) · {orphanFiles} file thừa ({orphanSize})",
+  "settings.media.summary":
+    "{totalFiles} file ({totalSize}) · {orphanFiles} file thừa ({orphanSize})",
   "settings.media.scan": "Quét lại",
   "settings.media.clean": "Dọn file thừa",
   "settings.media.confirmTitle": "Xác nhận dọn file media thừa?",
-  "settings.media.confirmDesc": "Xóa {count} file ({size}) không còn card nào sử dụng khỏi thư mục media của ứng dụng? Các card hiện tại không bị ảnh hưởng, nhưng nếu khôi phục bản Snapshot/Backup cũ trước đây thì những thẻ cũ đó sẽ không còn ảnh/audio.",
+  "settings.media.confirmDesc":
+    "Xóa {count} file ({size}) không còn card nào sử dụng khỏi thư mục media của ứng dụng? Các card hiện tại không bị ảnh hưởng, nhưng nếu khôi phục bản Snapshot/Backup cũ trước đây thì những thẻ cũ đó sẽ không còn ảnh/audio.",
   "settings.media.confirmBtn": "Xóa file thừa",
   "settings.media.cleanedToast": "Đã xóa {count} file thừa, giải phóng {size}.",
   "mascot.stage.1": "Vịt con",
@@ -507,15 +520,22 @@ export const vi = {
   "mascot.mood.worried": "Sắp mất streak",
   "mascot.mood.zen": "Thư thái",
   "mascot.msg.sleepy.0": "Quạc! {name} đang đợi bạn — còn {due} thẻ đến hạn sẵn sàng khởi động.",
-  "mascot.msg.sleepy.1": "{name} nhắn nhẹ: chỉ cần 5 phút ôn tập mỗi ngày là đủ giữ trí nhớ sắc bén!",
-  "mascot.msg.focused.0": "Nhịp học rất tốt! Hôm nay đã ôn {reviewed} thẻ — còn {remaining} thẻ nữa là đạt mục tiêu.",
+  "mascot.msg.sleepy.1":
+    "{name} nhắn nhẹ: chỉ cần 5 phút ôn tập mỗi ngày là đủ giữ trí nhớ sắc bén!",
+  "mascot.msg.focused.0":
+    "Nhịp học rất tốt! Hôm nay đã ôn {reviewed} thẻ — còn {remaining} thẻ nữa là đạt mục tiêu.",
   "mascot.msg.focused.1": "{name} đang cổ vũ bạn đây! Cố lên, chỉ còn {remaining} thẻ nữa thôi.",
-  "mascot.msg.celebrating.0": "Tuyệt vời! {name} đang ăn mừng cùng bạn — đã hoàn thành mục tiêu với {reviewed} lượt ôn!",
-  "mascot.msg.celebrating.1": "Đạt mục tiêu ngày rồi! {name} rất tự hào về sự đều đặn của bạn hôm nay.",
-  "mascot.msg.worried.0": "Cẩn thận nhé! Chuỗi {streak} ngày đang chờ — ôn nhanh 1 thẻ cùng {name} trước khi hết ngày.",
-  "mascot.msg.worried.1": "{name} đang nhìn đồng hồ đó! Đừng để chuỗi {streak} ngày bị đứt quãng nhé.",
+  "mascot.msg.celebrating.0":
+    "Tuyệt vời! {name} đang ăn mừng cùng bạn — đã hoàn thành mục tiêu với {reviewed} lượt ôn!",
+  "mascot.msg.celebrating.1":
+    "Đạt mục tiêu ngày rồi! {name} rất tự hào về sự đều đặn của bạn hôm nay.",
+  "mascot.msg.worried.0":
+    "Cẩn thận nhé! Chuỗi {streak} ngày đang chờ — ôn nhanh 1 thẻ cùng {name} trước khi hết ngày.",
+  "mascot.msg.worried.1":
+    "{name} đang nhìn đồng hồ đó! Đừng để chuỗi {streak} ngày bị đứt quãng nhé.",
   "mascot.msg.zen.0": "Hết sạch thẻ đến hạn rồi! {name} đang thư giãn cùng bạn.",
-  "mascot.msg.zen.1": "Đã xong hết bài hôm nay! Bạn có thể ghé Smart Reader hoặc Mini-Game luyện thêm cùng {name}.",
+  "mascot.msg.zen.1":
+    "Đã xong hết bài hôm nay! Bạn có thể ghé Smart Reader hoặc Mini-Game luyện thêm cùng {name}.",
   "mascot.levelLabel": "Cấp {level} · {title}",
   "mascot.nextStage": "{current} / {target} từ đã thuộc",
   "mascot.maxStage": "Đã đạt cấp tối đa",

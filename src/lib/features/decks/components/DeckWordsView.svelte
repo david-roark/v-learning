@@ -305,9 +305,13 @@
 
   <!-- Split List + Inspector -->
   <div class="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-    <div class="min-w-0 space-y-2 overflow-hidden rounded-2xl border border-line bg-surface p-4 shadow-card">
+    <div
+      class="min-w-0 space-y-2 overflow-hidden rounded-2xl border border-line bg-surface p-4 shadow-card"
+    >
       {#if pagedNotes.length > 0}
-        <label class="flex cursor-pointer items-center gap-2 px-2 pb-1 text-xs font-semibold text-muted">
+        <label
+          class="flex cursor-pointer items-center gap-2 px-2 pb-1 text-xs font-semibold text-muted"
+        >
           <input
             type="checkbox"
             checked={pagedNotes.length > 0 && pagedNotes.every((n) => selectedIds.has(n.id))}
@@ -346,7 +350,9 @@
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span class="max-w-full truncate text-sm font-bold text-ink">{note.word}</span>
                 {#if note.ipa}
-                  <span class="max-w-full truncate font-mono text-[11px] text-primary">{note.ipa}</span>
+                  <span class="max-w-full truncate font-mono text-[11px] text-primary"
+                    >{note.ipa}</span
+                  >
                 {/if}
                 {#each note.tags ?? [] as tg (tg)}
                   <span class="rounded bg-subtle px-1.5 py-0.5 text-[10px] font-medium text-muted">
@@ -476,7 +482,9 @@
           {#if (selectedNote.tags ?? []).length > 0}
             <div class="flex flex-wrap gap-1.5">
               {#each selectedNote.tags as tg (tg)}
-                <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                <span
+                  class="rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+                >
                   #{tg}
                 </span>
               {/each}

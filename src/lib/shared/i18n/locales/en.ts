@@ -47,7 +47,7 @@ export const en: Record<TranslationKey, string> = {
   "search.title": "Quick Search",
   "search.placeholder": "Type a deck name to study, or an English word to look up...",
   "search.decksSection": "Matching Decks",
-  "search.lookupAction": "Look up \"{query}\" in Dictionary",
+  "search.lookupAction": 'Look up "{query}" in Dictionary',
   "search.empty": "Start typing to find a deck or look up a word.",
   "search.dueBadge": "{count} due",
 
@@ -94,7 +94,8 @@ export const en: Record<TranslationKey, string> = {
   "decks.searchPlaceholder": "Search decks...",
   "decks.onlyDue": "Due today",
   "decks.emptyTitle": "No decks yet",
-  "decks.emptyDesc": "Create your first deck or import from .apkg / .csv to start learning with FSRS.",
+  "decks.emptyDesc":
+    "Create your first deck or import from .apkg / .csv to start learning with FSRS.",
   "decks.noMatch": "No decks match your current filter.",
   "decks.newLabel": "New",
   "decks.dueLabel": "Due",
@@ -105,7 +106,8 @@ export const en: Record<TranslationKey, string> = {
   "decks.addWord": "Add word",
   "decks.manageWords": "Manage words",
   "decks.deleteTitle": "Delete deck?",
-  "decks.deleteDesc": "Deck \"{name}\" and all {count} cards with review history will be permanently deleted.",
+  "decks.deleteDesc":
+    'Deck "{name}" and all {count} cards with review history will be permanently deleted.',
   "decks.createTitle": "Create New Deck",
   "decks.editTitle": "Edit Deck",
   "decks.saveBtn": "Save Changes",
@@ -129,14 +131,15 @@ export const en: Record<TranslationKey, string> = {
   "notes.noMatch": "No cards match your search query.",
   "notes.selectPrompt": "Select a word on the left to inspect details or quick-edit.",
   "notes.deleteTitle": "Delete this card?",
-  "notes.deleteDesc": "The word \"{word}\" and its FSRS review history will be permanently deleted.",
+  "notes.deleteDesc": 'The word "{word}" and its FSRS review history will be permanently deleted.',
   "notes.bulkDeleteTitle": "Delete {count} selected cards?",
-  "notes.bulkDeleteDesc": "All {count} selected cards and their FSRS review history will be permanently deleted.",
+  "notes.bulkDeleteDesc":
+    "All {count} selected cards and their FSRS review history will be permanently deleted.",
   "notes.bulkDeleteBtn": "Delete selected ({count})",
   "notes.exportCsv": "Export CSV",
   "notes.selectAll": "Select all on page",
   "notes.starredFilter": "★ Starred",
-  "notes.createModalTitle": "Add New Card to \"{name}\"",
+  "notes.createModalTitle": 'Add New Card to "{name}"',
   "notes.editModalTitle": "Edit Card — {name}",
   "notes.cardType": "Card Type",
   "notes.typeVocab": "Vocabulary",
@@ -160,7 +163,7 @@ export const en: Record<TranslationKey, string> = {
   "notes.addCard": "Add Card",
   "notes.validationRequired": "Please enter both word and meaning.",
   "notes.updatedToast": "Card updated!",
-  "notes.addedToast": "Added \"{word}\" to {deck}!",
+  "notes.addedToast": 'Added "{word}" to {deck}!',
 
   "explorer.title": "Global Word Explorer",
   "explorer.subtitle": "Search, filter, and edit all saved vocabulary across every deck.",
@@ -172,7 +175,8 @@ export const en: Record<TranslationKey, string> = {
   "import.dropzoneTitle": "Drag & drop CSV/TSV or click to browse",
   "import.dropzoneHint": "Supports .csv, .tsv (UTF-8) or small .apkg (<10MB)",
   "import.pickApkg": "Import Anki (.apkg)",
-  "import.apkgLargeHint": "This .apkg file exceeds 10MB — please click \"Import Anki (.apkg)\" to stream directly from disk.",
+  "import.apkgLargeHint":
+    'This .apkg file exceeds 10MB — please click "Import Anki (.apkg)" to stream directly from disk.',
   "import.downloadSample": "Download Sample CSV",
   "import.targetDeck": "Target Deck",
   "import.createNewDeck": "+ Create new deck",
@@ -187,10 +191,11 @@ export const en: Record<TranslationKey, string> = {
   "import.colTags": "Tags",
   "import.none": "-- None --",
   "import.previewTitle": "Preview (first {count} rows)",
-  "import.validationSummary": "Validation: {valid} valid rows · {invalid} rows missing word/meaning (will skip)",
+  "import.validationSummary":
+    "Validation: {valid} valid rows · {invalid} rows missing word/meaning (will skip)",
   "import.startCsv": "Import {count} valid words",
   "import.importing": "Importing ({done}/{total})...",
-  "import.apkgSuccess": "Imported \"{name}\": {imported} new cards ({skipped} skipped).",
+  "import.apkgSuccess": 'Imported "{name}": {imported} new cards ({skipped} skipped).',
   "import.csvSuccess": "Successfully imported {imported} words ({skipped} rows skipped).",
   "import.needMapping": "Please map both Word and Meaning columns.",
   "import.needDeckName": "Please enter a name for the new deck.",
@@ -202,7 +207,7 @@ export const en: Record<TranslationKey, string> = {
   "study.cardProgress": "Card {current} / {total}",
   "study.loadingQueue": "Loading study queue...",
   "study.doneTitle": "Session Complete!",
-  "study.doneDesc": "You reviewed {count} cards in \"{name}\".",
+  "study.doneDesc": 'You reviewed {count} cards in "{name}".',
   "study.aiPracticeBtn": "Practice Sentences with AI ({count} words)",
   "study.backToDecks": "Back to Decks",
   "study.showAnswer": "Show Answer",
@@ -214,7 +219,8 @@ export const en: Record<TranslationKey, string> = {
   "study.hard": "Hard",
   "study.good": "Good",
   "study.easy": "Easy",
-  "study.shortcuts": "Space flip · 1-4 rate · R speak · S star · E edit · F fullscreen · ? shortcuts",
+  "study.shortcuts":
+    "Space flip · 1-4 rate · R speak · S star · E edit · F fullscreen · ? shortcuts",
   "study.shortcutsTitle": "Focus Study Shortcuts",
   "study.themeClean": "Clean",
   "study.themeWarm": "Warm",
@@ -251,7 +257,8 @@ export const en: Record<TranslationKey, string> = {
   "study.micError": "Cannot access microphone. Please check recording permissions.",
   "study.aiModalTitle": "AI Sentence Practice",
   "study.aiModalDesc": "Write 1–2 English sentences using the words you just reviewed:",
-  "study.aiModalPlaceholder": "e.g. Despite the inevitable challenges, she remained pragmatic and resilient.",
+  "study.aiModalPlaceholder":
+    "e.g. Despite the inevitable challenges, she remained pragmatic and resilient.",
   "study.aiEvaluating": "Evaluating...",
   "study.aiEvaluateBtn": "Evaluate",
 
@@ -271,7 +278,8 @@ export const en: Record<TranslationKey, string> = {
   "reader.loadingTarget": "Loading content: {target}...",
   "reader.historyTitle": "Library & Reading History",
   "reader.clearAll": "Clear all",
-  "reader.historyEmpty": "No recent reading history yet. Open a book, paste text, or enter a URL above.",
+  "reader.historyEmpty":
+    "No recent reading history yet. Open a book, paste text, or enter a URL above.",
   "reader.filterAll": "All",
   "reader.filterPdf": "PDF / EPUB",
   "reader.filterWeb": "Web",
@@ -298,7 +306,8 @@ export const en: Record<TranslationKey, string> = {
   "reader.subtitlesCount": "Subtitles ({count} lines)",
   "reader.autoFollow": "Auto-scroll",
   "reader.loopSentence": "Loop sentence",
-  "reader.noSubtitles": "No English subtitles found for this video. You can open a .srt/.vtt file instead.",
+  "reader.noSubtitles":
+    "No English subtitles found for this video. You can open a .srt/.vtt file instead.",
   "reader.jumpToSegment": "Jump to segment",
   "reader.prevSentence": "Previous sentence",
   "reader.nextSentence": "Next sentence",
@@ -337,7 +346,8 @@ export const en: Record<TranslationKey, string> = {
   "dictionary.packInstalling": "Installing ({pct}%)...",
   "dictionary.packRemove": "Remove",
   "dictionary.packStats": "{words} headwords · {senses} senses · {forms} inflected forms",
-  "dictionary.packHint": "Select dict-modern.db or dict-full.db built from scripts/dict-builder/ for morphological lookup & FTS5.",
+  "dictionary.packHint":
+    "Select dict-modern.db or dict-full.db built from scripts/dict-builder/ for morphological lookup & FTS5.",
   "dictionary.tsvTitle": "Or import manually (.tsv / .txt)",
   "dictionary.tsvFormat": "Format per line: word[TAB]ipa[TAB]pos[TAB]meaning_vi[TAB]example",
   "dictionary.tsvChoose": "Choose .tsv / .txt file",
@@ -351,10 +361,12 @@ export const en: Record<TranslationKey, string> = {
   "dictionary.quickSaveCard": "Save as Card",
 
   "games.title": "Vocabulary Mini-Games",
-  "games.subtitle": "Train recall reflexes across 5 fast-paced games (does not affect FSRS schedule).",
+  "games.subtitle":
+    "Train recall reflexes across 5 fast-paced games (does not affect FSRS schedule).",
   "games.recent20": "20 most recently added words",
   "games.loadingWords": "Loading vocabulary...",
-  "games.needMinWords": "At least 4 valid words are required in the selected source to play (currently {count}).",
+  "games.needMinWords":
+    "At least 4 valid words are required in the selected source to play (currently {count}).",
   "games.chooseOther": "Choose another game",
   "games.sourceCount": "Source: {count} words",
   "games.bestRecord": "Best:",
@@ -439,7 +451,8 @@ export const en: Record<TranslationKey, string> = {
   "analytics.wd6": "Sun",
 
   "settings.title": "Settings & Configuration",
-  "settings.subtitle": "Customize visual ergonomics, language, FSRS defaults, speech, AI, and sync.",
+  "settings.subtitle":
+    "Customize visual ergonomics, language, FSRS defaults, speech, AI, and sync.",
   "settings.tabAppearance": "Appearance & Language",
   "settings.tabStudy": "Study & FSRS",
   "settings.tabTts": "Speech (TTS)",
@@ -467,7 +480,8 @@ export const en: Record<TranslationKey, string> = {
   "settings.defaultRetention": "Default Desired Retention",
   "settings.defaultNewPerDay": "Default New Cards / Day",
   "settings.autoPlayReveal": "Auto-play pronunciation on card reveal",
-  "settings.autoPlayRevealDesc": "Automatically speak the headword as soon as you reveal the answer.",
+  "settings.autoPlayRevealDesc":
+    "Automatically speak the headword as soon as you reveal the answer.",
   "settings.ttsSaved": "Saved TTS settings!",
   "settings.ttsTest": "Preview",
   "settings.ttsTestFallback": "Test Fallback",
@@ -491,11 +505,13 @@ export const en: Record<TranslationKey, string> = {
   "settings.syncRestoreBtn": "Restore",
   "settings.media.title": "Offline Media Storage",
   "settings.media.folderLabel": "Folder:",
-  "settings.media.summary": "{totalFiles} files ({totalSize}) · {orphanFiles} unused ({orphanSize})",
+  "settings.media.summary":
+    "{totalFiles} files ({totalSize}) · {orphanFiles} unused ({orphanSize})",
   "settings.media.scan": "Scan",
   "settings.media.clean": "Clean Unused",
   "settings.media.confirmTitle": "Clean Unused Media Files?",
-  "settings.media.confirmDesc": "Delete {count} unreferenced media file(s) ({size}) from local storage? Active cards are untouched, but older backups/snapshots referencing them will lose those media files.",
+  "settings.media.confirmDesc":
+    "Delete {count} unreferenced media file(s) ({size}) from local storage? Active cards are untouched, but older backups/snapshots referencing them will lose those media files.",
   "settings.media.confirmBtn": "Delete Unused Files",
   "settings.media.cleanedToast": "Removed {count} unused file(s), freed {size}.",
   "mascot.stage.1": "Hatchling",
@@ -510,14 +526,20 @@ export const en: Record<TranslationKey, string> = {
   "mascot.mood.zen": "All Clear",
   "mascot.msg.sleepy.0": "Quack! {name} is waiting — {due} card(s) are ready for a quick warm-up.",
   "mascot.msg.sleepy.1": "{name} says: even 5 minutes of review keeps your memory sharp!",
-  "mascot.msg.focused.0": "Nice rhythm! {reviewed} reviewed today — {remaining} more to hit your daily goal.",
-  "mascot.msg.focused.1": "{name} is cheering you on! Keep going, {remaining} card(s) left for today's goal.",
-  "mascot.msg.celebrating.0": "Quack-tastic! {name} is celebrating — you hit today's goal with {reviewed} reviews!",
+  "mascot.msg.focused.0":
+    "Nice rhythm! {reviewed} reviewed today — {remaining} more to hit your daily goal.",
+  "mascot.msg.focused.1":
+    "{name} is cheering you on! Keep going, {remaining} card(s) left for today's goal.",
+  "mascot.msg.celebrating.0":
+    "Quack-tastic! {name} is celebrating — you hit today's goal with {reviewed} reviews!",
   "mascot.msg.celebrating.1": "Daily goal complete! {name} is proud of your consistency today.",
-  "mascot.msg.worried.0": "Careful! Your {streak}-day streak is waiting — review 1 quick card with {name} tonight.",
-  "mascot.msg.worried.1": "{name} is watching the clock! Don't let your {streak}-day streak slip away.",
+  "mascot.msg.worried.0":
+    "Careful! Your {streak}-day streak is waiting — review 1 quick card with {name} tonight.",
+  "mascot.msg.worried.1":
+    "{name} is watching the clock! Don't let your {streak}-day streak slip away.",
   "mascot.msg.zen.0": "Zero cards due! {name} is relaxing after today's work.",
-  "mascot.msg.zen.1": "All caught up! Try Smart Reader or Mini Games if you want extra practice with {name}.",
+  "mascot.msg.zen.1":
+    "All caught up! Try Smart Reader or Mini Games if you want extra practice with {name}.",
   "mascot.levelLabel": "Lv.{level} · {title}",
   "mascot.nextStage": "{current} / {target} mastered",
   "mascot.maxStage": "Max stage reached",
@@ -532,7 +554,8 @@ export const en: Record<TranslationKey, string> = {
   "settings.mascotDesc": "A cheerful study companion powered by your real FSRS study progress.",
   "settings.mascotSpeciesLabel": "Mascot Type",
   "settings.mascotEnabledLabel": "Show study mascot",
-  "settings.mascotEnabledDesc": "Display your duck companion on the Dashboard and Session Complete screen.",
+  "settings.mascotEnabledDesc":
+    "Display your duck companion on the Dashboard and Session Complete screen.",
   "settings.mascotNameLabel": "Mascot Name",
   "settings.mascotNamePlaceholder": "V-Learning",
   "settings.mascotNameHint": "Leave blank to use the default name (V-Learning). Max 24 characters.",

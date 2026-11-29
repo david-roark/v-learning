@@ -31,15 +31,8 @@
     onOpenImport: () => void;
   }
 
-  let {
-    decks,
-    stats,
-    analytics,
-    onStudyDeck,
-    onNavigate,
-    onCreateDeck,
-    onOpenImport,
-  }: Props = $props();
+  let { decks, stats, analytics, onStudyDeck, onNavigate, onCreateDeck, onOpenImport }: Props =
+    $props();
 
   const nextDeckToStudy = $derived.by(() => {
     const withDue = decks.filter((d) => d.dueCount + d.newCount > 0);
@@ -50,9 +43,7 @@
   });
 
   const activeDecks = $derived(
-    [...decks]
-      .sort((a, b) => b.dueCount + b.newCount - (a.dueCount + a.newCount))
-      .slice(0, 4),
+    [...decks].sort((a, b) => b.dueCount + b.newCount - (a.dueCount + a.newCount)).slice(0, 4),
   );
 
   const estMinutes = $derived(Math.max(1, Math.ceil(stats.dueRemaining * 0.25)));
@@ -134,7 +125,9 @@
         </div>
       </div>
 
-      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-4">
+      <div
+        class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-4"
+      >
         <div class="flex flex-wrap items-center gap-5 text-xs">
           <div>
             <span class="block text-[10px] font-semibold tracking-wider uppercase opacity-75">
@@ -177,11 +170,15 @@
     </div>
 
     <!-- Consistency Streak Card -->
-    <div class="flex flex-col justify-between rounded-3xl border border-line bg-surface p-5 shadow-card">
+    <div
+      class="flex flex-col justify-between rounded-3xl border border-line bg-surface p-5 shadow-card"
+    >
       <div>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2 text-xs font-semibold text-ink">
-            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-soft text-amber">
+            <span
+              class="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-soft text-amber"
+            >
               <Flame class="h-4 w-4" />
             </span>
             {t("dashboard.streakTitle")}
@@ -199,10 +196,7 @@
         {#if last7Days.length > 0}
           <div class="mt-4 grid grid-cols-7 gap-1.5">
             {#each last7Days as day (day.date)}
-              <div
-                title={`${day.date}: ${day.count}`}
-                class="flex flex-col items-center gap-1"
-              >
+              <div title={`${day.date}: ${day.count}`} class="flex flex-col items-center gap-1">
                 <div
                   class="flex h-8 w-full items-center justify-center rounded-lg border text-[10px] font-bold {day.count >
                   0
@@ -241,7 +235,9 @@
         <span class="text-[10px] font-bold tracking-wider text-muted uppercase">
           {t("dashboard.kpiWords")}
         </span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
+        <span
+          class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-soft text-primary"
+        >
           <Layers class="h-4 w-4" />
         </span>
       </div>
@@ -265,7 +261,9 @@
         <span class="text-[10px] font-bold tracking-wider text-muted uppercase">
           {t("dashboard.kpiMature")}
         </span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-soft text-violet">
+        <span
+          class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-soft text-violet"
+        >
           <Award class="h-4 w-4" />
         </span>
       </div>
@@ -351,7 +349,9 @@
                   : 'border border-line bg-subtle text-ink hover:bg-primary-soft hover:text-primary'}"
               >
                 <Play class="h-3.5 w-3.5" />
-                {readyCount > 0 ? t("decks.studyNow", { count: readyCount }) : t("decks.reviewedAll")}
+                {readyCount > 0
+                  ? t("decks.studyNow", { count: readyCount })
+                  : t("decks.reviewedAll")}
               </button>
             </div>
           {/each}
@@ -368,12 +368,16 @@
           onclick={() => onNavigate("reader")}
           class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition hover:border-primary/40 hover:shadow-elevated"
         >
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"
+          >
             <BookOpenText class="h-4 w-4" />
           </span>
           <div class="min-w-0">
             <p class="text-xs font-bold text-ink">{t("dashboard.toolReader")}</p>
-            <p class="mt-0.5 line-clamp-2 text-[11px] text-muted">{t("dashboard.toolReaderDesc")}</p>
+            <p class="mt-0.5 line-clamp-2 text-[11px] text-muted">
+              {t("dashboard.toolReaderDesc")}
+            </p>
           </div>
         </button>
 
@@ -382,12 +386,16 @@
           onclick={onOpenImport}
           class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition hover:border-primary/40 hover:shadow-elevated"
         >
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-soft text-teal">
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-soft text-teal"
+          >
             <Upload class="h-4 w-4" />
           </span>
           <div class="min-w-0">
             <p class="text-xs font-bold text-ink">{t("dashboard.toolImport")}</p>
-            <p class="mt-0.5 line-clamp-2 text-[11px] text-muted">{t("dashboard.toolImportDesc")}</p>
+            <p class="mt-0.5 line-clamp-2 text-[11px] text-muted">
+              {t("dashboard.toolImportDesc")}
+            </p>
           </div>
         </button>
 
@@ -396,7 +404,9 @@
           onclick={() => onNavigate("dictionary")}
           class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition hover:border-primary/40 hover:shadow-elevated"
         >
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-soft text-sky">
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-soft text-sky"
+          >
             <BookA class="h-4 w-4" />
           </span>
           <div class="min-w-0">
@@ -412,7 +422,9 @@
           onclick={() => onNavigate("games")}
           class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition hover:border-primary/40 hover:shadow-elevated"
         >
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-soft text-violet">
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-soft text-violet"
+          >
             <Gamepad2 class="h-4 w-4" />
           </span>
           <div class="min-w-0">
@@ -437,7 +449,9 @@
                   <p class="truncate text-[11px] text-muted">{lw.meaning}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-1.5">
-                  <span class="rounded bg-coral-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-coral">
+                  <span
+                    class="rounded bg-coral-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-coral"
+                  >
                     {t("dashboard.lapsesCount", { count: lw.lapses })}
                   </span>
                   <button

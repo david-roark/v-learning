@@ -299,7 +299,9 @@
     >
       <ArrowLeft class="h-3.5 w-3.5" />
       <span>{t("study.exitFocus")}</span>
-      <kbd class="hidden rounded bg-subtle px-1.5 py-0.5 font-mono text-[10px] text-muted sm:inline">
+      <kbd
+        class="hidden rounded bg-subtle px-1.5 py-0.5 font-mono text-[10px] text-muted sm:inline"
+      >
         Esc
       </kbd>
     </button>
@@ -308,7 +310,9 @@
     <div class="hidden min-w-44 flex-1 flex-col items-center sm:flex">
       <div class="flex items-center gap-2 text-xs">
         <span class="max-w-40 truncate font-bold text-ink">{deck.name}</span>
-        <span class="rounded-full bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-bold text-primary">
+        <span
+          class="rounded-full bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-bold text-primary"
+        >
           FSRS
         </span>
         {#if !loading && currentCard}
@@ -565,7 +569,9 @@
         {#each [{ k: "Space / Enter", v: t("study.showAnswer") }, { k: "1 / 2 / 3 / 4", v: `${t("study.again")} / ${t("study.hard")} / ${t("study.good")} / ${t("study.easy")}` }, { k: "R", v: t("study.speakWord") }, { k: "S", v: t("study.starWord") }, { k: "E", v: t("common.edit") }, { k: "F", v: t("study.fullscreen") }, { k: "Ctrl+Z", v: t("study.undo") }, { k: "Esc", v: t("study.exitFocus") }] as row (row.k)}
           <div class="flex items-center justify-between rounded-xl bg-subtle px-3 py-2">
             <span class="text-ink">{row.v}</span>
-            <kbd class="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
+            <kbd
+              class="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-primary"
+            >
               {row.k}
             </kbd>
           </div>

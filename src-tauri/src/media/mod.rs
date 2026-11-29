@@ -79,11 +79,7 @@ pub fn read_note_media_bytes(app: &AppHandle, filename: &str) -> AppResult<Vec<u
 pub fn read_note_media_data_url(app: &AppHandle, filename: &str) -> AppResult<String> {
     let valid = validate_media_filename(filename)?;
     let bytes = read_note_media_bytes(app, valid)?;
-    let ext = valid
-        .rsplit('.')
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
+    let ext = valid.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
     let mime = match ext.as_str() {
         "jpg" | "jpeg" => "image/jpeg",
         "png" => "image/png",
@@ -150,8 +146,10 @@ pub fn start_mic_recording(state: &MicRecorderState) -> AppResult<()> {
         let _ = fs::remove_file(&prev.wav_path);
     }
 
-    let wav_path =
-        std::env::temp_dir().join(format!("vlearning_mic_{}.wav", uuid::Uuid::new_v4().simple()));
+    let wav_path = std::env::temp_dir().join(format!(
+        "vlearning_mic_{}.wav",
+        uuid::Uuid::new_v4().simple()
+    ));
 
     #[cfg(target_os = "linux")]
     let child = Command::new("pw-record")
@@ -264,14 +262,23 @@ fn collect_referenced_media(conn: &Connection) -> AppResult<HashSet<String>> {
         "SELECT audio_path, image_path FROM notes WHERE audio_path IS NOT NULL OR image_path IS NOT NULL",
     )?;
     let rows = stmt.query_map([], |row| {
-        Ok((row.get::<_, Option<String>>(0)?, row.get::<_, Option<String>>(1)?))
+        Ok((
+            row.get::<_, Option<String>>(0)?,
+            row.get::<_, Option<String>>(1)?,
+        ))
     })?;
     for row in rows {
         let (audio, image) = row?;
-        if let Some(a) = audio.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+        if let Some(a) = audio
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+        {
             set.insert(a);
         }
-        if let Some(i) = image.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+        if let Some(i) = image
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+        {
             set.insert(i);
         }
     }

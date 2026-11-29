@@ -141,7 +141,9 @@
   {#if loading}
     <p class="py-12 text-center text-xs text-muted">{t("common.loading")}</p>
   {:else if paged.length === 0}
-    <div class="rounded-2xl border border-dashed border-line bg-surface py-12 text-center text-xs text-muted">
+    <div
+      class="rounded-2xl border border-dashed border-line bg-surface py-12 text-center text-xs text-muted"
+    >
       {t("explorer.empty")}
     </div>
   {:else}
@@ -175,7 +177,9 @@
           </div>
 
           <div class="mt-3 flex items-center justify-between border-t border-line-subtle pt-2.5">
-            <span class="truncate rounded bg-subtle px-2 py-0.5 text-[10px] font-semibold text-muted">
+            <span
+              class="truncate rounded bg-subtle px-2 py-0.5 text-[10px] font-semibold text-muted"
+            >
               {note.deckName}
             </span>
             <div class="flex items-center gap-1">
@@ -234,7 +238,9 @@
     onClose={() => (editingNote = null)}
     onSaved={(updated) => {
       if (updated) {
-        allNotes = allNotes.map((n) => (n.id === updated.id ? { ...updated, deckName: n.deckName } : n));
+        allNotes = allNotes.map((n) =>
+          n.id === updated.id ? { ...updated, deckName: n.deckName } : n,
+        );
       }
       editingNote = null;
       onChanged();

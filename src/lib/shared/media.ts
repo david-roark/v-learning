@@ -35,7 +35,11 @@ export async function saveNoteMedia(ext: string, bytes: Uint8Array): Promise<str
   return invokeCmd<string>("save_note_media", { ext, bytes: Array.from(bytes) });
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number): Promise<Blob | null> {
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mime: string,
+  quality: number,
+): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), mime, quality));
 }
 

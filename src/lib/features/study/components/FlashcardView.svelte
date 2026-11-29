@@ -216,7 +216,9 @@
           </button>
         </div>
         {#if note.ipa}
-          <p class="mt-2 inline-block rounded-lg bg-subtle px-3 py-1 font-mono text-xs font-medium text-muted">
+          <p
+            class="mt-2 inline-block rounded-lg bg-subtle px-3 py-1 font-mono text-xs font-medium text-muted"
+          >
             {note.ipa}
           </p>
         {/if}

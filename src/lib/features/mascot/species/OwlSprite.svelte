@@ -157,7 +157,14 @@
   <!-- Stage 2: Scarf -->
   {#if stage === 2}
     <g transform="translate(0, -2)">
-      <path d="M40 68 Q60 76 80 68" fill="none" stroke="#37306b" stroke-width="3.2" stroke-linecap="round" opacity="0.16" />
+      <path
+        d="M40 68 Q60 76 80 68"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="3.2"
+        stroke-linecap="round"
+        opacity="0.16"
+      />
       <g class="mascot-scarf-flutter">
         <path
           d="M65 65 C68 65 73 66 74.5 70 L73.5 81 C70.5 82.5 67 82 64.5 80.5 Z"
@@ -180,8 +187,23 @@
         stroke-width="1.6"
         stroke-linejoin="round"
       />
-      <path d="M42 65.2 Q60 71 78 65.2" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-linecap="round" opacity="0.65" />
-      <ellipse cx="69.5" cy="67.5" rx="4.2" ry="3.2" fill="#6d28d9" stroke="#37306b" stroke-width="1.3" />
+      <path
+        d="M42 65.2 Q60 71 78 65.2"
+        fill="none"
+        stroke="#c4b5fd"
+        stroke-width="1.2"
+        stroke-linecap="round"
+        opacity="0.65"
+      />
+      <ellipse
+        cx="69.5"
+        cy="67.5"
+        rx="4.2"
+        ry="3.2"
+        fill="#6d28d9"
+        stroke="#37306b"
+        stroke-width="1.3"
+      />
     </g>
   {/if}
 
@@ -226,7 +248,14 @@
     <!-- Stage 5: Graduation Cap -->
     {#if stage === 5}
       <g transform="translate(0, -2)">
-        <path d="M44 29 Q60 35 76 29" fill="none" stroke="#37306b" stroke-width="2.5" stroke-linecap="round" opacity="0.18" />
+        <path
+          d="M44 29 Q60 35 76 29"
+          fill="none"
+          stroke="#37306b"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          opacity="0.18"
+        />
         <path
           d="M45 23 L45 30.5 C45 34.5 75 34.5 75 30.5 L75 23 Z"
           fill="#6d28d9"
@@ -253,27 +282,92 @@
             stroke-linejoin="round"
           />
           <circle cx="85.5" cy="35" r="2.3" fill="#fbbf24" stroke="#92400e" stroke-width="0.9" />
-          <path d="M84 37 L83 41 M85.5 37.3 L85.5 41.6 M87 37 L88 41" stroke="#f59e0b" stroke-width="1.25" stroke-linecap="round" />
+          <path
+            d="M84 37 L83 41 M85.5 37.3 L85.5 41.6 M87 37 L88 41"
+            stroke="#f59e0b"
+            stroke-width="1.25"
+            stroke-linecap="round"
+          />
         </g>
       </g>
     {/if}
 
     <!-- Eyes -->
     {#if action === "cheer"}
-      <path d="M44.5 46.5 C46.5 40 51.5 40 53.5 46.5" fill="none" stroke="#37306b" stroke-width="2.6" stroke-linecap="round" />
-      <path d="M66.5 46.5 C68.5 40 73.5 40 75.5 46.5" fill="none" stroke="#37306b" stroke-width="2.6" stroke-linecap="round" />
+      <path
+        d="M44.5 46.5 C46.5 40 51.5 40 53.5 46.5"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="2.6"
+        stroke-linecap="round"
+      />
+      <path
+        d="M66.5 46.5 C68.5 40 73.5 40 75.5 46.5"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="2.6"
+        stroke-linecap="round"
+      />
     {:else if mood === "sleepy" && action === "idle"}
-      <path d="M44.5 45 C46.8 48.7 51.2 48.7 53.5 45" fill="none" stroke="#37306b" stroke-width="2.2" stroke-linecap="round" />
-      <path d="M66.5 45 C68.8 48.7 73.2 48.7 75.5 45" fill="none" stroke="#37306b" stroke-width="2.2" stroke-linecap="round" />
+      <path
+        d="M44.5 45 C46.8 48.7 51.2 48.7 53.5 45"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="2.2"
+        stroke-linecap="round"
+      />
+      <path
+        d="M66.5 45 C68.8 48.7 73.2 48.7 75.5 45"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="2.2"
+        stroke-linecap="round"
+      />
     {:else if mood === "celebrating"}
-      <path d="M45 46.5 C47 40.9 51 40.9 53 46.5" fill="none" stroke="#37306b" stroke-width="2.5" stroke-linecap="round" />
-      <path d="M67 46.5 C69 40.9 73 40.9 75 46.5" fill="none" stroke="#37306b" stroke-width="2.5" stroke-linecap="round" />
+      <path
+        d="M45 46.5 C47 40.9 51 40.9 53 46.5"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="2.5"
+        stroke-linecap="round"
+      />
+      <path
+        d="M67 46.5 C69 40.9 73 40.9 75 46.5"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="2.5"
+        stroke-linecap="round"
+      />
     {:else if mood === "zen"}
-      <path d="M45 45.5 C47.2 42.3 50.8 42.3 53 45.5" fill="none" stroke="#37306b" stroke-width="2.2" stroke-linecap="round" />
-      <path d="M67 45.5 C69.2 42.3 72.8 42.3 75 45.5" fill="none" stroke="#37306b" stroke-width="2.2" stroke-linecap="round" />
+      <path
+        d="M45 45.5 C47.2 42.3 50.8 42.3 53 45.5"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="2.2"
+        stroke-linecap="round"
+      />
+      <path
+        d="M67 45.5 C69.2 42.3 72.8 42.3 75 45.5"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="2.2"
+        stroke-linecap="round"
+      />
     {:else if mood === "worried"}
-      <path d="M43.5 39.3 Q48 38.3 52.5 36.7" fill="none" stroke="#37306b" stroke-width="1.8" stroke-linecap="round" />
-      <path d="M76.5 39.3 Q72 38.3 67.5 36.7" fill="none" stroke="#37306b" stroke-width="1.8" stroke-linecap="round" />
+      <path
+        d="M43.5 39.3 Q48 38.3 52.5 36.7"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      />
+      <path
+        d="M76.5 39.3 Q72 38.3 67.5 36.7"
+        fill="none"
+        stroke="#37306b"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      />
       <ellipse cx="49" cy="45.3" rx="3.4" ry="3.7" fill="#37306b" />
       <ellipse cx="71" cy="45.3" rx="3.4" ry="3.7" fill="#37306b" />
       <circle cx="50.3" cy="43.9" r="1.3" fill="#ffffff" />
@@ -302,8 +396,18 @@
         <path d="M56 44.5 Q60 42.1 64 44.5" />
         <line x1="38" y1="43.3" x2="41.8" y2="44.5" stroke-width="1.5" />
         <line x1="82" y1="43.3" x2="78.2" y2="44.5" stroke-width="1.5" />
-        <path d="M44.8 41.2 L48.2 44.7" stroke="#ffffff" stroke-width="1.5" class="mascot-glasses-glint" />
-        <path d="M66.8 41.2 L70.2 44.7" stroke="#ffffff" stroke-width="1.5" class="mascot-glasses-glint" />
+        <path
+          d="M44.8 41.2 L48.2 44.7"
+          stroke="#ffffff"
+          stroke-width="1.5"
+          class="mascot-glasses-glint"
+        />
+        <path
+          d="M66.8 41.2 L70.2 44.7"
+          stroke="#ffffff"
+          stroke-width="1.5"
+          class="mascot-glasses-glint"
+        />
       </g>
     {/if}
 

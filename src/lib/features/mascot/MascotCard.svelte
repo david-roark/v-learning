@@ -80,7 +80,9 @@
           {t("mascot.levelLabel", { level: stageInfo.stage, title: t(stageInfo.titleKey) })}
         </span>
       </div>
-      <span class="mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold {moodBadgeClass}">
+      <span
+        class="mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold {moodBadgeClass}"
+      >
         {t(`mascot.mood.${mood}`)}
       </span>
     </div>

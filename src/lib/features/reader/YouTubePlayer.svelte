@@ -227,7 +227,9 @@
   });
 </script>
 
-<div class="flex flex-col gap-3 lg:grid lg:h-[calc(100vh-8.5rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-stretch">
+<div
+  class="flex flex-col gap-3 lg:grid lg:h-[calc(100vh-8.5rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-stretch"
+>
   <!-- Left column (Desktop): Video + Shadowing Studio -->
   <div class="flex min-w-0 flex-col gap-3">
     <div
@@ -256,7 +258,9 @@
   </div>
 
   <!-- Right column (Desktop) / Middle (Mobile & Tablet): Transcript -->
-  <div class="flex min-h-[260px] max-h-[46vh] min-w-0 flex-col rounded-2xl border border-line bg-surface shadow-card lg:max-h-none lg:min-h-0">
+  <div
+    class="flex min-h-[260px] max-h-[46vh] min-w-0 flex-col rounded-2xl border border-line bg-surface shadow-card lg:max-h-none lg:min-h-0"
+  >
     {#if transcript.length > 0}
       <div
         class="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-3 py-2 text-[11px] text-muted sm:px-4"
@@ -313,7 +317,11 @@
           </button>
 
           <label class="inline-flex cursor-pointer items-center gap-1.5 select-none">
-            <input type="checkbox" bind:checked={autoFollow} class="rounded border-line accent-primary" />
+            <input
+              type="checkbox"
+              bind:checked={autoFollow}
+              class="rounded border-line accent-primary"
+            />
             {t("reader.autoFollow")}
           </label>
 
@@ -367,7 +375,11 @@
               >
                 {formatTime(line.startSec)}
               </button>
-              <div class="min-w-0 flex-1 text-sm leading-relaxed {isActive ? 'font-semibold text-ink' : 'text-ink/85'}">
+              <div
+                class="min-w-0 flex-1 text-sm leading-relaxed {isActive
+                  ? 'font-semibold text-ink'
+                  : 'text-ink/85'}"
+              >
                 {#each tokens as tok, tIdx (tIdx)}
                   {#if tok.isWord}
                     <span

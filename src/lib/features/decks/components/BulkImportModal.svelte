@@ -1,6 +1,14 @@
 <script lang="ts">
   import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-  import { CheckCircle2, Download, FileArchive, FileSpreadsheet, Loader2, Upload, X } from "@lucide/svelte";
+  import {
+    CheckCircle2,
+    Download,
+    FileArchive,
+    FileSpreadsheet,
+    Loader2,
+    Upload,
+    X,
+  } from "@lucide/svelte";
   import { notesApi } from "$lib/features/card-editor/api";
   import { decksApi } from "$lib/features/decks/api";
   import Select from "$lib/shared/components/Select.svelte";

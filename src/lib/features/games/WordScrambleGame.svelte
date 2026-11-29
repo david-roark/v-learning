@@ -189,7 +189,9 @@
   </div>
 
   {#if finished}
-    <div class="space-y-4 rounded-2xl border border-primary/25 bg-primary-soft/40 p-6 text-center shadow-card">
+    <div
+      class="space-y-4 rounded-2xl border border-primary/25 bg-primary-soft/40 p-6 text-center shadow-card"
+    >
       <Trophy class="mx-auto h-10 w-10 text-amber" />
       <div>
         <h3 class="text-xl font-extrabold text-ink">{t("games.scorePoints", { score })}</h3>

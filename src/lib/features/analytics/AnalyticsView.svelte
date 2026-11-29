@@ -154,12 +154,15 @@
           {t("analytics.streak")}
         </div>
         <p class="mt-2 text-2xl font-extrabold text-ink">
-          {summary.streakDays} {t("common.days")}
+          {summary.streakDays}
+          {t("common.days")}
         </p>
         <p class="mt-0.5 text-[11px] text-muted">{t("analytics.streakSub")}</p>
       </div>
 
-      <div class="col-span-2 rounded-2xl border border-line bg-surface p-4 shadow-card sm:col-span-1">
+      <div
+        class="col-span-2 rounded-2xl border border-line bg-surface p-4 shadow-card sm:col-span-1"
+      >
         <div class="flex items-center gap-2 text-xs font-semibold text-muted">
           <Clock class="h-4 w-4 text-sky" />
           {t("analytics.studyTime")}
@@ -400,7 +403,9 @@
                   <p class="truncate text-[11px] text-muted">{lw.meaning}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-1.5">
-                  <span class="rounded-md bg-coral-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-coral">
+                  <span
+                    class="rounded-md bg-coral-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-coral"
+                  >
                     {t("dashboard.lapsesCount", { count: lw.lapses })}
                   </span>
                   <button

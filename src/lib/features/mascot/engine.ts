@@ -84,11 +84,7 @@ const TAP_ACTIONS_BY_MOOD: Record<MascotMood, readonly TapAction[]> = {
 
 const FOCUSED_HIGH_STAGE_ACTIONS: readonly TapAction[] = ["sparkle", "quack", "hop", "wiggle"];
 
-export function pickTapAction(
-  mood: MascotMood,
-  stage: MascotStageId,
-  tapCount: number,
-): TapAction {
+export function pickTapAction(mood: MascotMood, stage: MascotStageId, tapCount: number): TapAction {
   const pool =
     mood === "focused" && stage >= 4 ? FOCUSED_HIGH_STAGE_ACTIONS : TAP_ACTIONS_BY_MOOD[mood];
   const idx = Math.abs(Math.floor(tapCount)) % pool.length;

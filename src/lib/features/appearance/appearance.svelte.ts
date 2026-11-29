@@ -6,13 +6,7 @@ import {
 import type { MascotSpeciesId } from "$lib/features/mascot/types";
 import type { FlashcardStudyMode } from "$lib/shared/types";
 
-export type ThemeId =
-  | "indigo"
-  | "sepia"
-  | "forest"
-  | "lavender"
-  | "dark-slate"
-  | "midnight-oled";
+export type ThemeId = "indigo" | "sepia" | "forest" | "lavender" | "dark-slate" | "midnight-oled";
 
 export interface AppearanceSettings {
   theme: ThemeId;

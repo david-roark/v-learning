@@ -12,12 +12,7 @@
     sampleText?: string;
   }
 
-  let {
-    onPlaySample,
-    onPauseSample,
-    sampleDurationMs = 1800,
-    sampleText = "",
-  }: Props = $props();
+  let { onPlaySample, onPauseSample, sampleDurationMs = 1800, sampleText = "" }: Props = $props();
 
   let recording = $state(false);
   let recordSec = $state(0);
@@ -115,7 +110,7 @@
   function startSyntheticMeter() {
     const tick = () => {
       if (!recording || destroyed) return;
-      micLevels = micLevels.map((_, i) => 0.25 + ((Math.sin(Date.now() / 120 + i * 0.9) + 1) * 0.35));
+      micLevels = micLevels.map((_, i) => 0.25 + (Math.sin(Date.now() / 120 + i * 0.9) + 1) * 0.35);
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
@@ -199,7 +194,12 @@
         throw new Error("getUserMedia unavailable");
       }
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, sampleRate: 24000, echoCancellation: true, noiseSuppression: true },
+        audio: {
+          channelCount: 1,
+          sampleRate: 24000,
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
       });
       micStream = stream;
       chunks = [];
@@ -351,7 +351,9 @@
     <div class="flex items-center gap-2">
       <span class="text-xs font-bold text-ink">{t("study.shadowingTitle")}</span>
       {#if guidedPhase === "listening"}
-        <span class="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
+        <span
+          class="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary"
+        >
           {t("study.shadowingListening")}
         </span>
       {:else if guidedPhase === "recording" || recording}
@@ -407,7 +409,9 @@
   </div>
 
   {#if sampleText}
-    <p class="rounded-xl border border-line-subtle bg-subtle/60 px-3 py-2 text-xs leading-relaxed text-ink italic">
+    <p
+      class="rounded-xl border border-line-subtle bg-subtle/60 px-3 py-2 text-xs leading-relaxed text-ink italic"
+    >
       "{sampleText}"
     </p>
   {/if}

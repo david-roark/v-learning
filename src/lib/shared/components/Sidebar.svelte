@@ -15,13 +15,7 @@
   import { t, type TranslationKey } from "$lib/shared/i18n/i18n.svelte";
 
   export type NavTab =
-    | "dashboard"
-    | "decks"
-    | "dictionary"
-    | "reader"
-    | "games"
-    | "analytics"
-    | "settings";
+    "dashboard" | "decks" | "dictionary" | "reader" | "games" | "analytics" | "settings";
 
   interface Props {
     activeTab: NavTab;
@@ -100,11 +94,7 @@
       class="flex items-center pt-1 {collapsed ? 'flex-col gap-2' : 'justify-between gap-2 px-1.5'}"
     >
       <div class="flex min-w-0 items-center gap-2.5">
-        <img
-          src="/logo.png"
-          alt="V-Learning"
-          class="h-8 w-8 shrink-0 rounded-xl shadow-sm"
-        />
+        <img src="/logo.png" alt="V-Learning" class="h-8 w-8 shrink-0 rounded-xl shadow-sm" />
         {#if !collapsed}
           <div class="min-w-0">
             <h1 class="truncate text-sm font-bold tracking-tight text-ink">{t("app.name")}</h1>

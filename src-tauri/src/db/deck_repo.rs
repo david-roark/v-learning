@@ -107,7 +107,13 @@ pub fn update_deck(conn: &Connection, input: UpdateDeckInput) -> AppResult<()> {
         "UPDATE decks
          SET name = ?1, description = ?2, new_cards_per_day = ?3, desired_retention = ?4
          WHERE id = ?5",
-        params![name, description, new_cards_per_day, desired_retention, input.id],
+        params![
+            name,
+            description,
+            new_cards_per_day,
+            desired_retention,
+            input.id
+        ],
     )?;
     if affected == 0 {
         return Err(AppError::NotFound("Không tìm thấy bộ thẻ".into()));
@@ -165,7 +171,10 @@ mod tests {
         .expect("update deck");
         let updated = list_decks(&conn).expect("list after update");
         assert_eq!(updated[0].name, "IELTS Academic");
-        assert_eq!(updated[0].description.as_deref(), Some("Updated description"));
+        assert_eq!(
+            updated[0].description.as_deref(),
+            Some("Updated description")
+        );
         assert_eq!(updated[0].new_cards_per_day, 40);
         assert!((updated[0].desired_retention - 0.94).abs() < 1e-6);
 

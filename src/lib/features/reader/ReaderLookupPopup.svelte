@@ -194,7 +194,9 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <h3 class="text-lg font-extrabold text-ink">{lookupResult.word}</h3>
                 {#if lookupResult.matchedForm}
-                  <span class="rounded bg-amber-soft px-1.5 py-0.5 text-[10px] font-semibold text-amber">
+                  <span
+                    class="rounded bg-amber-soft px-1.5 py-0.5 text-[10px] font-semibold text-amber"
+                  >
                     ← {lookupResult.matchedForm}
                   </span>
                 {/if}
@@ -257,7 +259,9 @@
       style={desktopStyle}
       class="fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-elevated shadow-popover backdrop-blur-md"
     >
-      <div class="flex shrink-0 items-center justify-between border-b border-line-subtle px-3.5 py-2">
+      <div
+        class="flex shrink-0 items-center justify-between border-b border-line-subtle px-3.5 py-2"
+      >
         <span class="text-xs font-bold text-ink">{t("reader.quickLookupTitle")}</span>
         <div class="flex items-center gap-1">
           <button
@@ -361,7 +365,9 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <p class="text-lg font-extrabold text-ink">{lookupResult.word}</p>
             {#if lookupResult.matchedForm}
-              <span class="rounded bg-amber-soft px-1.5 py-0.5 text-[10px] font-semibold text-amber">
+              <span
+                class="rounded bg-amber-soft px-1.5 py-0.5 text-[10px] font-semibold text-amber"
+              >
                 ← {lookupResult.matchedForm}
               </span>
             {/if}
@@ -391,7 +397,9 @@
           {#each lookupResult.senses as sense, sIdx (sIdx)}
             <div class="space-y-0.5 border-l-2 border-line pl-2.5 text-xs">
               <div class="flex flex-wrap items-center gap-1">
-                <span class="rounded bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                <span
+                  class="rounded bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+                >
                   {sense.pos}
                 </span>
                 {#each sense.tags as tag, tagIdx (tagIdx)}
@@ -408,7 +416,8 @@
               {/if}
               {#if sense.synonyms.length > 0}
                 <p class="text-[11px] text-muted">
-                  {t("dictionary.synonyms")} {sense.synonyms.join(", ")}
+                  {t("dictionary.synonyms")}
+                  {sense.synonyms.join(", ")}
                 </p>
               {/if}
             </div>

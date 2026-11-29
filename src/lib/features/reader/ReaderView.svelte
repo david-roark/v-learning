@@ -254,9 +254,7 @@
         const els: HTMLElement[] = [];
         for (const r of ranges) {
           const el =
-            r.startContainer instanceof Element
-              ? r.startContainer
-              : r.startContainer.parentElement;
+            r.startContainer instanceof Element ? r.startContainer : r.startContainer.parentElement;
           if (el instanceof HTMLElement) {
             el.classList.add("reader-find-hit");
             els.push(el);
@@ -343,8 +341,7 @@
       range.startContainer instanceof Element
         ? range.startContainer
         : range.startContainer.parentElement;
-    const container =
-      startEl?.closest("p, h1, h2, h3, blockquote, li") ?? fallbackContainer;
+    const container = startEl?.closest("p, h1, h2, h3, blockquote, li") ?? fallbackContainer;
     if (!container) return "";
 
     try {
@@ -569,10 +566,9 @@
 
   async function saveCustomTextToHistory() {
     const plain = stripHtmlToText(articleRichHtml || articleText).trim();
-    if (!plain || sections.length > 0 || pdfSession || youtubeId || articleBlocks.length > 0) return;
-    const payload = hasRichFormatting(articleRichHtml)
-      ? sanitizeRichHtml(articleRichHtml)
-      : plain;
+    if (!plain || sections.length > 0 || pdfSession || youtubeId || articleBlocks.length > 0)
+      return;
+    const payload = hasRichFormatting(articleRichHtml) ? sanitizeRichHtml(articleRichHtml) : plain;
     const firstLine = plain.split(/\n/)[0]?.trim().slice(0, 48) || "Văn bản tùy chỉnh";
     const fileName =
       activeHistoryId && history.find((h) => h.id === activeHistoryId)?.fileName
@@ -939,9 +935,7 @@
           >
             <ArrowLeft class="h-3.5 w-3.5" />
           </button>
-          <h2
-            class="truncate text-xs font-bold text-ink {totalItems > 0 ? 'hidden sm:block' : ''}"
-          >
+          <h2 class="truncate text-xs font-bold text-ink {totalItems > 0 ? 'hidden sm:block' : ''}">
             {bookTitle || t("reader.title")}
           </h2>
         </div>
@@ -1101,7 +1095,9 @@
                 {t("reader.capturedWords", { count: capturedWords.length })}
               </span>
               {#if capturedWords.length > 0}
-                <span class="rounded-full bg-teal-soft px-1.5 font-mono text-[10px] text-teal lg:hidden">
+                <span
+                  class="rounded-full bg-teal-soft px-1.5 font-mono text-[10px] text-teal lg:hidden"
+                >
                   {capturedWords.length}
                 </span>
               {/if}

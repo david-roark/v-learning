@@ -135,7 +135,9 @@
   </div>
 
   {#if finished}
-    <div class="space-y-4 rounded-2xl border border-primary/25 bg-primary-soft/40 p-6 text-center shadow-card">
+    <div
+      class="space-y-4 rounded-2xl border border-primary/25 bg-primary-soft/40 p-6 text-center shadow-card"
+    >
       <Trophy class="mx-auto h-10 w-10 text-amber" />
       <div>
         <h3 class="text-xl font-extrabold text-ink">{t("games.scorePoints", { score })}</h3>
@@ -244,7 +246,9 @@
                 : 'border-line bg-subtle text-muted opacity-60'
             : 'border-line bg-surface text-ink hover:border-primary/50 hover:bg-primary-soft/30'}"
         >
-          <kbd class="rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-muted">
+          <kbd
+            class="rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-muted"
+          >
             {idx + 1}
           </kbd>
           <span class="flex-1">{opt.label}</span>

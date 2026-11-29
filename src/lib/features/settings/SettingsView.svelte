@@ -184,7 +184,7 @@
   // --- About State ---
   const REPO_URL = "https://github.com/david-roark/v-learning";
   const LICENSE_URL = "https://github.com/david-roark/v-learning/blob/main/LICENSE";
-  let appVersion = $state("0.2.0");
+  let appVersion = $state("0.3.0");
 
   function detectAiProvider(url: string): ProviderId {
     const clean = url.trim().replace(/\/+$/, "");
@@ -602,7 +602,11 @@
   async function handleWebDavPush() {
     syncBusy = true;
     try {
-      await syncApi.saveWebDavSettings({ url: webdavUrl, username: webdavUser, password: webdavPass });
+      await syncApi.saveWebDavSettings({
+        url: webdavUrl,
+        username: webdavUser,
+        password: webdavPass,
+      });
       await syncApi.pushWebDav();
       toast.success("Pushed backup to WebDAV!");
     } catch (err) {
@@ -615,7 +619,11 @@
   async function handleWebDavPull() {
     syncBusy = true;
     try {
-      await syncApi.saveWebDavSettings({ url: webdavUrl, username: webdavUser, password: webdavPass });
+      await syncApi.saveWebDavSettings({
+        url: webdavUrl,
+        username: webdavUser,
+        password: webdavPass,
+      });
       const rep = await syncApi.pullWebDav();
       toast.success(`Pulled from WebDAV: ${rep.decks} decks, ${rep.notes} notes.`);
       onRestored();
@@ -778,7 +786,9 @@
             class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-subtle bg-subtle p-3.5"
           >
             <div>
-              <span class="block text-xs font-bold text-ink">{t("settings.mascotEnabledLabel")}</span>
+              <span class="block text-xs font-bold text-ink"
+                >{t("settings.mascotEnabledLabel")}</span
+              >
               <span class="text-[11px] text-muted">{t("settings.mascotEnabledDesc")}</span>
             </div>
             <input
@@ -790,7 +800,9 @@
 
           {#if MASCOT_SPECIES.length > 1}
             <div class="space-y-2">
-              <span class="block text-xs font-bold text-ink">{t("settings.mascotSpeciesLabel")}</span>
+              <span class="block text-xs font-bold text-ink"
+                >{t("settings.mascotSpeciesLabel")}</span
+              >
               <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {#each MASCOT_SPECIES as sp (sp.id)}
                   {@const selected = appearance.mascotSpecies === sp.id}
@@ -857,7 +869,9 @@
 
         <!-- Language & Typography -->
         <div class="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-4">
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-4"
+          >
             <div>
               <h3 class="text-sm font-bold text-ink">{t("settings.languageLabel")}</h3>
               <p class="text-xs text-muted">{t("settings.languageDesc")}</p>
@@ -1377,7 +1391,9 @@
                       class="flex items-center justify-between gap-2 rounded-lg border border-line-subtle bg-subtle px-2.5 py-1.5 text-[11px]"
                     >
                       <span class="truncate font-medium text-ink">
-                        {new Date(snap.createdAt).toLocaleDateString()} · {formatBytes(snap.sizeBytes)}
+                        {new Date(snap.createdAt).toLocaleDateString()} · {formatBytes(
+                          snap.sizeBytes,
+                        )}
                       </span>
                       <button
                         type="button"
@@ -1439,7 +1455,8 @@
               <div
                 class="rounded-xl border border-line-subtle bg-subtle px-3 py-2 font-mono text-[11px] break-all text-muted select-all"
               >
-                {t("settings.media.folderLabel")} {mediaStats.mediaDir}
+                {t("settings.media.folderLabel")}
+                {mediaStats.mediaDir}
               </div>
             {/if}
           </div>
@@ -1513,9 +1530,9 @@
 
           <p class="text-xs leading-relaxed text-ink">
             V-Learning is a cross-platform language acquisition workspace built around the
-            <strong>FSRS</strong> spaced repetition algorithm, an offline SQLite FTS5 dictionary,
-            a multi-source Smart Reader (PDF, EPUB, Web Articles, YouTube transcripts, SRT/VTT),
-            Dictation & Shadowing tools, AI sentence practice, and reflex mini-games.
+            <strong>FSRS</strong> spaced repetition algorithm, an offline SQLite FTS5 dictionary, a multi-source
+            Smart Reader (PDF, EPUB, Web Articles, YouTube transcripts, SRT/VTT), Dictation & Shadowing
+            tools, AI sentence practice, and reflex mini-games.
           </p>
 
           <div class="rounded-xl border border-line-subtle bg-subtle p-4 text-xs">
@@ -1544,10 +1561,10 @@
               </button>
             </div>
             <p class="leading-relaxed text-muted">
-              <strong class="text-ink">V-Learning Personal & Non-Commercial License</strong> — Free
-              for personal, educational, and non-commercial use. Offline dictionary packs comply
-              with their respective open-source licenses (Kaikki.org CC BY-SA 4.0, Open English
-              WordNet CC BY 4.0, CMUdict, SCOWL, GCIDE).
+              <strong class="text-ink">V-Learning Personal & Non-Commercial License</strong> — Free for
+              personal, educational, and non-commercial use. Offline dictionary packs comply with their
+              respective open-source licenses (Kaikki.org CC BY-SA 4.0, Open English WordNet CC BY 4.0,
+              CMUdict, SCOWL, GCIDE).
             </p>
           </div>
 

@@ -53,9 +53,7 @@
       if (filterKind === "youtube" && item.kind !== "youtube") return false;
       if (filterKind === "text" && item.kind !== "text") return false;
       if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q)
-      );
+      return item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q);
     });
   });
 
@@ -89,10 +87,14 @@
         class="group cursor-pointer rounded-2xl border border-line bg-subtle/60 p-4 transition hover:border-primary/50 hover:bg-primary-soft/40"
       >
         <div class="flex items-center justify-between">
-          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-soft text-amber">
+          <span
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-soft text-amber"
+          >
             <Upload class="h-4 w-4" />
           </span>
-          <span class="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-muted">
+          <span
+            class="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-muted"
+          >
             .PDF .EPUB
           </span>
         </div>
@@ -115,7 +117,9 @@
           <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-soft text-sky">
             <Globe class="h-4 w-4" />
           </span>
-          <span class="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-muted">
+          <span
+            class="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-muted"
+          >
             URL
           </span>
         </div>
@@ -129,10 +133,14 @@
         class="group rounded-2xl border border-line bg-subtle/60 p-4 text-left transition hover:border-primary/50 hover:bg-primary-soft/40"
       >
         <div class="flex items-center justify-between">
-          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-coral-soft text-coral">
+          <span
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-coral-soft text-coral"
+          >
             <Play class="h-4 w-4" />
           </span>
-          <span class="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-muted">
+          <span
+            class="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-muted"
+          >
             YOUTUBE
           </span>
         </div>
@@ -149,7 +157,9 @@
           <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-soft text-teal">
             <BookOpenText class="h-4 w-4" />
           </span>
-          <span class="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-muted">
+          <span
+            class="rounded-md bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-muted"
+          >
             .TXT .SRT
           </span>
         </div>
@@ -229,7 +239,8 @@
           <button
             type="button"
             onclick={() => (filterKind = f.id)}
-            class="rounded-full border px-3 py-1 text-xs font-semibold transition {filterKind === f.id
+            class="rounded-full border px-3 py-1 text-xs font-semibold transition {filterKind ===
+            f.id
               ? 'border-primary/40 bg-primary-soft text-primary'
               : 'border-line bg-surface text-muted hover:text-ink'}"
           >

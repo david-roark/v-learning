@@ -66,9 +66,7 @@
   const activeImagePreview = $derived(
     pendingImage?.previewUrl ?? (imageCleared ? null : existingImageUrl),
   );
-  const hasAudio = $derived(
-    Boolean(pendingAudio || (!audioCleared && editNote?.audioPath)),
-  );
+  const hasAudio = $derived(Boolean(pendingAudio || (!audioCleared && editNote?.audioPath)));
 
   function stopMicStream() {
     if (usingNativeMic) {
@@ -204,7 +202,12 @@
         throw new Error("getUserMedia unavailable");
       }
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, sampleRate: 24000, echoCancellation: true, noiseSuppression: true },
+        audio: {
+          channelCount: 1,
+          sampleRate: 24000,
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
       });
       micStream = stream;
       const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -369,14 +372,8 @@
           meaning: cleanMeaning,
           exampleSentence: cleanExample || null,
           collocations,
-          audioPath:
-            resolvedAudioPath === ""
-              ? null
-              : (resolvedAudioPath ?? editNote.audioPath),
-          imagePath:
-            resolvedImagePath === ""
-              ? null
-              : (resolvedImagePath ?? editNote.imagePath),
+          audioPath: resolvedAudioPath === "" ? null : (resolvedAudioPath ?? editNote.audioPath),
+          imagePath: resolvedImagePath === "" ? null : (resolvedImagePath ?? editNote.imagePath),
           tags,
         });
         onClose();
