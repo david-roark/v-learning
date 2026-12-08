@@ -253,6 +253,7 @@
         onPauseSample={() => sendCommand("pauseVideo")}
         sampleDurationMs={activeDurationMs}
         sampleText={activeTranscriptText}
+        onSpeedChange={setSpeed}
       />
     </div>
   </div>
@@ -412,6 +413,7 @@
       onPauseSample={() => sendCommand("pauseVideo")}
       sampleDurationMs={activeDurationMs}
       sampleText={activeTranscriptText}
+      onSpeedChange={setSpeed}
     />
   </div>
 </div>

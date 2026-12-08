@@ -531,6 +531,9 @@
         <ShadowingBar
           onPlaySample={() => speakText(plainSample || currentCard.note.word)}
           sampleText={plainSample || currentCard.note.word}
+          onSpeedChange={(spd) => {
+            audioSpeed = spd < 1 ? 0.8 : spd > 1 ? 1.2 : 1.0;
+          }}
         />
         <RatingBar intervals={currentCard.intervals} {submitting} onRate={handleRate} />
       {/if}
