@@ -305,6 +305,22 @@
         <div class="min-w-0 flex-1 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-base font-extrabold text-ink">{entry.word}</span>
+            {#if entry.cefrLevel}
+              <span
+                class="rounded-full border border-teal/30 bg-teal-soft px-2 py-0.5 font-mono text-[10px] font-bold text-teal"
+              >
+                {entry.cefrLevel}
+              </span>
+            {/if}
+            {#if entry.goals && entry.goals.length > 0}
+              {#each entry.goals as goal, gIdx (gIdx)}
+                <span
+                  class="rounded-full border border-violet/30 bg-violet-soft px-2 py-0.5 text-[10px] font-semibold text-violet uppercase"
+                >
+                  {goal}
+                </span>
+              {/each}
+            {/if}
             {#if entry.matchedForm}
               <span
                 class="rounded bg-amber-soft px-1.5 py-0.5 text-[11px] font-semibold text-amber"

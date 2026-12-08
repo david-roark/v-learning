@@ -23,7 +23,9 @@ from sources import (
     iter_jsonl,
     iter_kaikki_vi_english,
     iter_skypediacode_db,
+    parse_cefr_csv,
     parse_cmudict,
+    parse_goal_wordlist_csv,
     parse_oewn_xml_gz,
     parse_varcon_variants,
     sample_fixtures,
@@ -82,6 +84,8 @@ class WordRecord:
     ipa_us: str | None = None
     ipa_uk: str | None = None
     frequency_rank: int | None = None
+    cefr_level: str | None = None
+    goals: set[str] = field(default_factory=set)
     variants: set[str] = field(default_factory=set)
     sources: set[str] = field(default_factory=set)
     senses: list[SenseItem] = field(default_factory=list)
@@ -293,6 +297,33 @@ class DictionaryAccumulator:
             rec.variants.add(variant)
             rec.forms.setdefault(variant.lower(), ("other", "spelling_variant"))
 
+    def apply_cefr_and_goals(
+        self,
+        cefr_map: dict[str, str],
+        goal_map: dict[str, tuple[set[str], int | None]],
+    ) -> None:
+        """Attach CEFR level (A1-C2), goal tags, and frequency rank to entries."""
+        for key, rec in self.entries.items():
+            if key in cefr_map and not rec.cefr_level:
+                rec.cefr_level = cefr_map[key]
+            if key in goal_map:
+                goals, rank = goal_map[key]
+                rec.goals.update(goals)
+                if rec.frequency_rank is None and rank is not None:
+                    rec.frequency_rank = rank
+            if not rec.cefr_level and rec.frequency_rank is not None:
+                r = rec.frequency_rank
+                if r <= 600:
+                    rec.cefr_level = "A1"
+                elif r <= 1500:
+                    rec.cefr_level = "A2"
+                elif r <= 2800:
+                    rec.cefr_level = "B1"
+                elif r <= 5000:
+                    rec.cefr_level = "B2"
+                elif r <= 9000:
+                    rec.cefr_level = "C1"
+
     def flush_to_sqlite(self, conn: sqlite3.Connection) -> None:
         """Write accumulated entries, senses, word_forms, and FTS5 rows into SQLite."""
         for key in sorted(self.entries.keys()):
@@ -309,14 +340,16 @@ class DictionaryAccumulator:
 
             cur = conn.execute(
                 """
-                INSERT INTO entries (word, ipa_us, ipa_uk, frequency_rank, variants, meaning_vi, sources)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO entries (word, ipa_us, ipa_uk, frequency_rank, cefr_level, goals, variants, meaning_vi, sources)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     rec.word,
                     rec.ipa_us,
                     rec.ipa_uk,
                     rec.frequency_rank,
+                    rec.cefr_level,
+                    ",".join(sorted(rec.goals)) if rec.goals else None,
                     json.dumps(sorted(rec.variants), ensure_ascii=False) if rec.variants else None,
                     vi_summary or None,
                     json.dumps(sorted(rec.sources), ensure_ascii=False),
@@ -382,6 +415,7 @@ def build_pack(
         acc.ingest_kaikki_en(fx["kaikki_en"])
         acc.apply_cmudict(fx["cmudict"])
         acc.apply_variants(fx["variants"])
+        acc.apply_cefr_and_goals(fx["cefr_map"], fx["goal_map"])
     else:
         skype_db = download_file(DEFAULT_URLS["skypediacode_db"], cache_dir / "dictionary_en_vi.db")
         acc.ingest_skypediacode(iter_skypediacode_db(skype_db, limit=limit))
@@ -412,6 +446,33 @@ def build_pack(
 
         varcon_path = download_file(DEFAULT_URLS["scowl_varcon"], cache_dir / "varcon.txt")
         acc.apply_variants(parse_varcon_variants(varcon_path))
+
+        cefr_map: dict[str, str] = {}
+        for key in ("cefrj_vocab", "octanove_c1c2"):
+            try:
+                p = download_file(DEFAULT_URLS[key], cache_dir / f"{key}.csv")
+                cefr_map.update(parse_cefr_csv(p))
+            except Exception as exc:
+                print(f"[warn] Skipping {key}: {exc}")
+
+        goal_map: dict[str, tuple[set[str], int | None]] = {}
+        for key, goal in (
+            ("ngsl", "general"),
+            ("nawl", "ielts"),
+            ("bsl", "business"),
+            ("tsl", "toeic"),
+        ):
+            try:
+                p = download_file(DEFAULT_URLS[key], cache_dir / f"{key}.csv")
+                for w, (gs, rnk) in parse_goal_wordlist_csv(p, goal).items():
+                    if w in goal_map:
+                        goal_map[w][0].update(gs)
+                    else:
+                        goal_map[w] = (gs, rnk)
+            except Exception as exc:
+                print(f"[warn] Skipping {key}: {exc}")
+
+        acc.apply_cefr_and_goals(cefr_map, goal_map)
 
     pack_id = f"dict-{'sample' if sample else profile}"
     db_path = output_dir / f"{pack_id}.db"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import gzip
 import io
 import json
@@ -25,6 +26,18 @@ DEFAULT_URLS = {
     "oewn_xml_gz": "https://en-word.net/static/english-wordnet-2025.xml.gz",
     "scowl_varcon": "https://raw.githubusercontent.com/en-wl/wordlist/master/varcon/varcon.txt",
     "gcide_xml_zip": "https://www.ibiblio.org/webster/gcide_xml-0.53.zip",
+    "cefrj_vocab": (
+        "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/"
+        "master/cefrj-vocabulary-profile-1.5.csv"
+    ),
+    "octanove_c1c2": (
+        "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/"
+        "master/octanove-c1c2-vocabulary-profile-1.0.csv"
+    ),
+    "ngsl": "https://www.newgeneralservicelist.com/s/NGSL_12_stats.csv",
+    "nawl": "https://www.newgeneralservicelist.com/s/NAWL_10_stats.csv",
+    "bsl": "https://www.newgeneralservicelist.com/s/BSL_120_stats.csv",
+    "tsl": "https://www.newgeneralservicelist.com/s/TSL_120_stats.csv",
 }
 
 ATTRIBUTION_TEXT = (
@@ -430,4 +443,68 @@ def sample_fixtures() -> dict[str, Any]:
             "favourite": "favorite",
             "analyse": "analyze",
         },
+        "cefr_map": {
+            "run": "A1",
+            "color": "A1",
+            "pragmatic": "C1",
+            "resilient": "B2",
+            "ubiquitous": "C1",
+        },
+        "goal_map": {
+            "run": ({"general"}, 120),
+            "color": ({"general"}, 350),
+            "pragmatic": ({"ielts", "business"}, 3200),
+            "resilient": ({"ielts"}, 2600),
+            "ubiquitous": ({"ielts"}, 4100),
+        },
     }
+
+
+CEFR_ORDER = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6}
+
+
+def parse_cefr_csv(path: Path) -> dict[str, str]:
+    """Parse CEFR-J / Octanove CSV (headword, ..., CEFR) keeping the lowest CEFR level per word."""
+    result: dict[str, str] = {}
+    with path.open("r", encoding="utf-8-sig", errors="replace", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            norm = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
+            word = (norm.get("headword") or norm.get("word") or "").lower()
+            cefr = (norm.get("cefr") or norm.get("level") or "").upper()
+            if not word or cefr not in CEFR_ORDER:
+                continue
+            # Handle slash variants like "color/colour"
+            for part in word.split("/"):
+                clean = part.strip()
+                if not clean:
+                    continue
+                prev = result.get(clean)
+                if prev is None or CEFR_ORDER[cefr] < CEFR_ORDER[prev]:
+                    result[clean] = cefr
+    return result
+
+
+def parse_goal_wordlist_csv(path: Path, goal_name: str) -> dict[str, tuple[set[str], int | None]]:
+    """Parse NGSL/NAWL/BSL/TSL CSV (Lemma/Word + optional Rank) into goal_map."""
+    out: dict[str, tuple[set[str], int | None]] = {}
+    with path.open("r", encoding="utf-8-sig", errors="replace", newline="") as f:
+        reader = csv.DictReader(f)
+        for idx, row in enumerate(reader, start=1):
+            norm = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
+            word = (
+                norm.get("lemma")
+                or norm.get("word")
+                or norm.get("headword")
+                or norm.get("expression")
+                or ""
+            ).lower()
+            if not word:
+                continue
+            rank_raw = norm.get("rank") or norm.get("frequency rank") or ""
+            rank = int(rank_raw) if rank_raw.isdigit() else idx
+            if word in out:
+                out[word][0].add(goal_name)
+            else:
+                out[word] = ({goal_name}, rank)
+    return out

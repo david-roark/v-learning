@@ -77,6 +77,15 @@ class DictBuilderTests(unittest.TestCase):
                 "SELECT e.word FROM entries_fts f JOIN entries e ON e.id = f.rowid WHERE entries_fts MATCH 'omnipresent'"
             ).fetchone()
             self.assertEqual(fts_hit[0], "ubiquitous")
+
+            # CEFR, goals, and schema_version v2 are populated
+            sv = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+            self.assertEqual(sv[0], "2")
+            ubiq = conn.execute(
+                "SELECT cefr_level, goals FROM entries WHERE word = 'ubiquitous'"
+            ).fetchone()
+            self.assertEqual(ubiq[0], "C1")
+            self.assertEqual(ubiq[1], "ielts")
             conn.close()
 
     def test_varcon_and_oewn_xml_and_kaikki_vi_fusion(self) -> None:

@@ -1,6 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { invokeCmd } from "$lib/shared/tauri";
-import type { DictPackInfo, DictionaryEntry } from "$lib/shared/types";
+import type {
+  ApkgImportReport,
+  DictPackInfo,
+  DictionaryEntry,
+  StarterDeckPreset,
+} from "$lib/shared/types";
 
 const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB raw binary chunks
 
@@ -27,5 +32,8 @@ export const dictionaryApi = {
     return invokeCmd<DictPackInfo>("finish_dict_pack_install");
   },
   removePack: () => invokeCmd<void>("remove_dict_pack"),
+  listStarterPresets: () => invokeCmd<StarterDeckPreset[]>("list_starter_deck_presets"),
+  createStarterDeck: (presetId: string, deckName: string, limit = 100) =>
+    invokeCmd<ApkgImportReport>("create_starter_deck", { presetId, deckName, limit }),
   collocations: (word: string) => invokeCmd<string[]>("fetch_collocations", { word }),
 };

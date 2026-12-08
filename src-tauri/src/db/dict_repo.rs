@@ -17,6 +17,8 @@ fn row_to_entry(row: &Row<'_>) -> rusqlite::Result<DictionaryEntry> {
         audio_url: row.get(7)?,
         source: row.get(8)?,
         matched_form: None,
+        cefr_level: None,
+        goals: Vec::new(),
         variants: Vec::new(),
         sources: Vec::new(),
         senses: Vec::new(),

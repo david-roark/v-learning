@@ -8,7 +8,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -22,10 +22,14 @@ CREATE TABLE IF NOT EXISTS entries (
     ipa_us TEXT,
     ipa_uk TEXT,
     frequency_rank INTEGER,
+    cefr_level TEXT,
+    goals TEXT,
     variants TEXT,
     meaning_vi TEXT,
     sources TEXT NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_entries_cefr ON entries(cefr_level);
 
 CREATE TABLE IF NOT EXISTS senses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

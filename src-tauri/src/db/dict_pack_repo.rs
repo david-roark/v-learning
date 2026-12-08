@@ -6,8 +6,12 @@ use std::sync::Mutex;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use serde::Serialize;
 
+use crate::db::{deck_repo, note_repo};
 use crate::error::{AppError, AppResult};
-use crate::models::{DictionaryEntry, DictionarySense};
+use crate::models::{
+    ApkgImportReport, CreateDeckInput, CreateNoteInput, DictionaryEntry, DictionarySense,
+    StarterDeckPreset,
+};
 
 pub struct DictPackState(pub Mutex<Option<Connection>>);
 
@@ -15,6 +19,8 @@ pub struct DictPackState(pub Mutex<Option<Connection>>);
 #[serde(rename_all = "camelCase")]
 pub struct DictPackInfo {
     pub installed: bool,
+    pub schema_version: Option<String>,
+    pub needs_v2_upgrade: bool,
     pub profile: Option<String>,
     pub word_count: i64,
     pub sense_count: i64,
@@ -45,6 +51,22 @@ fn join_json_array(raw: Option<String>, max_items: usize) -> Vec<String> {
         .collect()
 }
 
+fn parse_goals_csv(raw: Option<String>) -> Vec<String> {
+    let Some(s) = raw else {
+        return Vec::new();
+    };
+    s.split(',')
+        .map(str::trim)
+        .filter(|g| !g.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+fn has_classification_columns(conn: &Connection) -> bool {
+    conn.prepare("SELECT cefr_level, goals FROM entries LIMIT 0")
+        .is_ok()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn load_entry_with_senses(
     conn: &Connection,
@@ -55,6 +77,8 @@ fn load_entry_with_senses(
     meaning_vi: Option<String>,
     variants_raw: Option<String>,
     sources_raw: Option<String>,
+    cefr_level: Option<String>,
+    goals_raw: Option<String>,
     matched_form: Option<String>,
 ) -> AppResult<DictionaryEntry> {
     let mut stmt = conn.prepare(
@@ -144,11 +168,25 @@ fn load_entry_with_senses(
         audio_url: None,
         source: "dict-pack".to_string(),
         matched_form,
+        cefr_level: cefr_level.filter(|s| !s.trim().is_empty()),
+        goals: parse_goals_csv(goals_raw),
         variants: join_json_array(variants_raw, 8),
         sources: join_json_array(sources_raw, 8),
         senses,
     })
 }
+
+type RawPackRow = (
+    i64,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
 
 pub fn find_exact_or_lemma(conn: &Connection, word: &str) -> AppResult<Option<DictionaryEntry>> {
     let trimmed = word.trim();
@@ -156,55 +194,71 @@ pub fn find_exact_or_lemma(conn: &Connection, word: &str) -> AppResult<Option<Di
         return Ok(None);
     }
 
+    let has_cls = has_classification_columns(conn);
+    let direct_sql = if has_cls {
+        "SELECT id, word, ipa_us, ipa_uk, meaning_vi, variants, sources, cefr_level, goals
+         FROM entries WHERE word = ?1 COLLATE NOCASE LIMIT 1"
+    } else {
+        "SELECT id, word, ipa_us, ipa_uk, meaning_vi, variants, sources, NULL, NULL
+         FROM entries WHERE word = ?1 COLLATE NOCASE LIMIT 1"
+    };
+
     // 1. Direct match in entries
-    let direct = conn
-        .query_row(
-            "SELECT id, word, ipa_us, ipa_uk, meaning_vi, variants, sources
-             FROM entries WHERE word = ?1 COLLATE NOCASE LIMIT 1",
-            params![trimmed],
-            |r| {
-                Ok((
-                    r.get::<_, i64>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, Option<String>>(2)?,
-                    r.get::<_, Option<String>>(3)?,
-                    r.get::<_, Option<String>>(4)?,
-                    r.get::<_, Option<String>>(5)?,
-                    r.get::<_, Option<String>>(6)?,
-                ))
-            },
-        )
+    let direct: Option<RawPackRow> = conn
+        .query_row(direct_sql, params![trimmed], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+                r.get(7)?,
+                r.get(8)?,
+            ))
+        })
         .optional()?;
 
-    if let Some((id, w, ipa_us, ipa_uk, m_vi, variants, sources)) = direct {
-        return load_entry_with_senses(conn, id, w, ipa_us, ipa_uk, m_vi, variants, sources, None)
-            .map(Some);
+    if let Some((id, w, ipa_us, ipa_uk, m_vi, variants, sources, cefr, goals)) = direct {
+        return load_entry_with_senses(
+            conn, id, w, ipa_us, ipa_uk, m_vi, variants, sources, cefr, goals, None,
+        )
+        .map(Some);
     }
 
     // 2. Fallback to word_forms (inflections & UK/US spelling variants)
-    let via_form = conn
-        .query_row(
-            "SELECT e.id, e.word, e.ipa_us, e.ipa_uk, e.meaning_vi, e.variants, e.sources
-             FROM word_forms wf
-             JOIN entries e ON e.id = wf.entry_id
-             WHERE wf.form = ?1 COLLATE NOCASE
-             LIMIT 1",
-            params![trimmed],
-            |r| {
-                Ok((
-                    r.get::<_, i64>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, Option<String>>(2)?,
-                    r.get::<_, Option<String>>(3)?,
-                    r.get::<_, Option<String>>(4)?,
-                    r.get::<_, Option<String>>(5)?,
-                    r.get::<_, Option<String>>(6)?,
-                ))
-            },
-        )
+    let form_sql = if has_cls {
+        "SELECT e.id, e.word, e.ipa_us, e.ipa_uk, e.meaning_vi, e.variants, e.sources, e.cefr_level, e.goals
+         FROM word_forms wf
+         JOIN entries e ON e.id = wf.entry_id
+         WHERE wf.form = ?1 COLLATE NOCASE
+         LIMIT 1"
+    } else {
+        "SELECT e.id, e.word, e.ipa_us, e.ipa_uk, e.meaning_vi, e.variants, e.sources, NULL, NULL
+         FROM word_forms wf
+         JOIN entries e ON e.id = wf.entry_id
+         WHERE wf.form = ?1 COLLATE NOCASE
+         LIMIT 1"
+    };
+
+    let via_form: Option<RawPackRow> = conn
+        .query_row(form_sql, params![trimmed], |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+                r.get(7)?,
+                r.get(8)?,
+            ))
+        })
         .optional()?;
 
-    if let Some((id, w, ipa_us, ipa_uk, m_vi, variants, sources)) = via_form {
+    if let Some((id, w, ipa_us, ipa_uk, m_vi, variants, sources, cefr, goals)) = via_form {
         return load_entry_with_senses(
             conn,
             id,
@@ -214,6 +268,8 @@ pub fn find_exact_or_lemma(conn: &Connection, word: &str) -> AppResult<Option<Di
             m_vi,
             variants,
             sources,
+            cefr,
+            goals,
             Some(trimmed.to_string()),
         )
         .map(Some);
@@ -228,13 +284,22 @@ pub fn search_fts(conn: &Connection, query: &str, limit: i64) -> AppResult<Vec<D
         return Ok(Vec::new());
     }
     let fts_query = format!("\"{clean}\"*");
-    let mut stmt = conn.prepare(
-        "SELECT e.id, e.word, e.ipa_us, e.ipa_uk, e.meaning_vi, e.variants, e.sources
+    let has_cls = has_classification_columns(conn);
+    let sql = if has_cls {
+        "SELECT e.id, e.word, e.ipa_us, e.ipa_uk, e.meaning_vi, e.variants, e.sources, e.cefr_level, e.goals
          FROM entries_fts f
          JOIN entries e ON e.id = f.rowid
          WHERE entries_fts MATCH ?1
-         LIMIT ?2",
-    )?;
+         LIMIT ?2"
+    } else {
+        "SELECT e.id, e.word, e.ipa_us, e.ipa_uk, e.meaning_vi, e.variants, e.sources, NULL, NULL
+         FROM entries_fts f
+         JOIN entries e ON e.id = f.rowid
+         WHERE entries_fts MATCH ?1
+         LIMIT ?2"
+    };
+
+    let mut stmt = conn.prepare(sql)?;
     let rows = stmt.query_map(params![fts_query, limit], |r| {
         Ok((
             r.get::<_, i64>(0)?,
@@ -244,14 +309,16 @@ pub fn search_fts(conn: &Connection, query: &str, limit: i64) -> AppResult<Vec<D
             r.get::<_, Option<String>>(4)?,
             r.get::<_, Option<String>>(5)?,
             r.get::<_, Option<String>>(6)?,
+            r.get::<_, Option<String>>(7)?,
+            r.get::<_, Option<String>>(8)?,
         ))
     })?;
 
     let mut out = Vec::new();
     for row in rows {
-        let (id, w, ipa_us, ipa_uk, m_vi, variants, sources) = row?;
+        let (id, w, ipa_us, ipa_uk, m_vi, variants, sources, cefr, goals) = row?;
         out.push(load_entry_with_senses(
-            conn, id, w, ipa_us, ipa_uk, m_vi, variants, sources, None,
+            conn, id, w, ipa_us, ipa_uk, m_vi, variants, sources, cefr, goals, None,
         )?);
     }
     Ok(out)
@@ -266,6 +333,8 @@ pub fn read_pack_info(conn: Option<&Connection>) -> AppResult<DictPackInfo> {
     let Some(conn) = conn else {
         return Ok(DictPackInfo {
             installed: false,
+            schema_version: None,
+            needs_v2_upgrade: false,
             profile: None,
             word_count: 0,
             sense_count: 0,
@@ -297,15 +366,189 @@ pub fn read_pack_info(conn: Option<&Connection>) -> AppResult<DictPackInfo> {
         .get("form_count")
         .and_then(|v| v.parse::<i64>().ok())
         .unwrap_or(0);
+    let schema_version = meta_map.remove("schema_version");
+    let has_cls = has_classification_columns(conn);
+    let needs_v2_upgrade = !has_cls || schema_version.as_deref() != Some("2");
 
     Ok(DictPackInfo {
         installed: true,
+        schema_version,
+        needs_v2_upgrade,
         profile: meta_map.remove("profile"),
         word_count,
         sense_count,
         form_count,
         built_at: meta_map.remove("built_at"),
         attribution: meta_map.remove("attribution"),
+    })
+}
+
+pub fn list_starter_presets(pack_conn: &Connection) -> AppResult<Vec<StarterDeckPreset>> {
+    if !has_classification_columns(pack_conn) {
+        return Ok(Vec::new());
+    }
+    let mut presets = Vec::new();
+    for lvl in ["A1", "A2", "B1", "B2", "C1"] {
+        let count: i64 = pack_conn.query_row(
+            "SELECT COUNT(*) FROM entries WHERE cefr_level = ?1 AND meaning_vi IS NOT NULL",
+            params![lvl],
+            |r| r.get(0),
+        )?;
+        if count > 0 {
+            presets.push(StarterDeckPreset {
+                id: format!("level:{lvl}"),
+                category: "level".into(),
+                available_count: count,
+            });
+        }
+    }
+    for goal in ["general", "ielts", "business", "toeic"] {
+        let pattern = format!("%,{goal},%");
+        let count: i64 = pack_conn.query_row(
+            "SELECT COUNT(*) FROM entries WHERE (',' || COALESCE(goals, '') || ',') LIKE ?1 AND meaning_vi IS NOT NULL",
+            params![pattern],
+            |r| r.get(0),
+        )?;
+        if count > 0 {
+            presets.push(StarterDeckPreset {
+                id: format!("goal:{goal}"),
+                category: "goal".into(),
+                available_count: count,
+            });
+        }
+    }
+    Ok(presets)
+}
+
+pub fn generate_starter_deck(
+    user_conn: &mut Connection,
+    pack_conn: &Connection,
+    preset_id: &str,
+    deck_name: &str,
+    limit: i64,
+) -> AppResult<ApkgImportReport> {
+    if !has_classification_columns(pack_conn) {
+        return Err(AppError::Validation(
+            "Gói từ điển hiện tại là bản cũ (v1). Hãy cập nhật dict.db v2 trong Cài đặt để tạo bộ thẻ theo trình độ/mục tiêu.".into(),
+        ));
+    }
+
+    let cap = limit.clamp(10, 2000);
+    let (sql, filter_param, tag_label) = if let Some(lvl) = preset_id.strip_prefix("level:") {
+        (
+            "SELECT id, word, ipa_us, ipa_uk, meaning_vi, variants, sources, cefr_level, goals
+             FROM entries
+             WHERE cefr_level = ?1 AND meaning_vi IS NOT NULL
+             ORDER BY COALESCE(frequency_rank, 999999) ASC, id ASC
+             LIMIT ?2",
+            lvl.to_string(),
+            lvl.to_lowercase(),
+        )
+    } else if let Some(goal) = preset_id.strip_prefix("goal:") {
+        (
+            "SELECT id, word, ipa_us, ipa_uk, meaning_vi, variants, sources, cefr_level, goals
+             FROM entries
+             WHERE (',' || COALESCE(goals, '') || ',') LIKE ?1 AND meaning_vi IS NOT NULL
+             ORDER BY COALESCE(frequency_rank, 999999) ASC, id ASC
+             LIMIT ?2",
+            format!("%,{goal},%"),
+            goal.to_lowercase(),
+        )
+    } else {
+        return Err(AppError::Validation(format!(
+            "Mã bộ thẻ mẫu không hợp lệ: {preset_id}"
+        )));
+    };
+
+    let mut stmt = pack_conn.prepare(sql)?;
+    let rows = stmt.query_map(params![filter_param, cap], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, Option<String>>(2)?,
+            r.get::<_, Option<String>>(3)?,
+            r.get::<_, Option<String>>(4)?,
+            r.get::<_, Option<String>>(5)?,
+            r.get::<_, Option<String>>(6)?,
+            r.get::<_, Option<String>>(7)?,
+            r.get::<_, Option<String>>(8)?,
+        ))
+    })?;
+
+    let mut entries = Vec::new();
+    for row in rows {
+        let (id, w, ipa_us, ipa_uk, m_vi, variants, sources, cefr, goals) = row?;
+        entries.push(load_entry_with_senses(
+            pack_conn, id, w, ipa_us, ipa_uk, m_vi, variants, sources, cefr, goals, None,
+        )?);
+    }
+
+    if entries.is_empty() {
+        return Err(AppError::Validation(
+            "Không tìm thấy từ phù hợp trong gói từ điển.".into(),
+        ));
+    }
+
+    let clean_name = if deck_name.trim().is_empty() {
+        format!("Starter ({tag_label})")
+    } else {
+        deck_name.trim().to_string()
+    };
+
+    let deck = deck_repo::create_deck(
+        user_conn,
+        CreateDeckInput {
+            name: clean_name.clone(),
+            description: Some(format!("Generated from offline dict v2 ({preset_id})")),
+            new_cards_per_day: None,
+            desired_retention: None,
+        },
+    )?;
+
+    let mut imported = 0_i64;
+    let mut skipped = 0_i64;
+    for entry in entries {
+        let meaning = entry
+            .meaning_vi
+            .clone()
+            .or(entry.meaning_en.clone())
+            .unwrap_or_default();
+        if entry.word.trim().is_empty() || meaning.trim().is_empty() {
+            skipped += 1;
+            continue;
+        }
+        let mut tags = vec![tag_label.clone()];
+        if let Some(ref c) = entry.cefr_level {
+            let lc = c.to_lowercase();
+            if !tags.contains(&lc) {
+                tags.push(lc);
+            }
+        }
+        match note_repo::create_note(
+            user_conn,
+            CreateNoteInput {
+                deck_id: deck.id.clone(),
+                note_type: "vocab".into(),
+                word: entry.word,
+                ipa: entry.ipa,
+                meaning,
+                example_sentence: entry.example_sentence,
+                collocations: None,
+                audio_path: None,
+                image_path: None,
+                tags: Some(tags),
+            },
+        ) {
+            Ok(_) => imported += 1,
+            Err(_) => skipped += 1,
+        }
+    }
+
+    Ok(ApkgImportReport {
+        deck_id: deck.id,
+        deck_name: clean_name,
+        imported,
+        skipped,
     })
 }
 

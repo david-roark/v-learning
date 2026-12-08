@@ -60,6 +60,8 @@ pub fn run() {
             dict_cmd::append_dict_pack_chunk,
             dict_cmd::finish_dict_pack_install,
             dict_cmd::remove_dict_pack,
+            dict_cmd::list_starter_deck_presets,
+            dict_cmd::create_starter_deck,
             dict_cmd::fetch_collocations,
             media_cmd::fetch_audio,
             media_cmd::preview_tts_provider,

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { Flame, Plus, Search, Sparkles, Upload, X } from "@lucide/svelte";
+  import { Flame, GraduationCap, Plus, Search, Sparkles, Upload, X } from "@lucide/svelte";
   import { onMount } from "svelte";
   import { analyticsApi } from "$lib/features/analytics/api";
   import AnalyticsView from "$lib/features/analytics/AnalyticsView.svelte";
@@ -12,7 +12,9 @@
   import DeckList from "$lib/features/decks/components/DeckList.svelte";
   import DeckModal from "$lib/features/decks/components/DeckModal.svelte";
   import DeckWordsView from "$lib/features/decks/components/DeckWordsView.svelte";
+  import StarterDecksModal from "$lib/features/decks/components/StarterDecksModal.svelte";
   import WordExplorerView from "$lib/features/decks/components/WordExplorerView.svelte";
+  import { dictionaryApi } from "$lib/features/dictionary/api";
   import DictionaryView from "$lib/features/dictionary/components/DictionaryView.svelte";
   import MiniGameView from "$lib/features/games/MiniGameView.svelte";
   import ReaderView from "$lib/features/reader/ReaderView.svelte";
@@ -40,6 +42,8 @@
   let managingDeck = $state<DeckWithStats | null>(null);
   let readerFocusMode = $state(false);
   let availableUpdate = $state<AppUpdateInfo | null>(null);
+  let showDictV2Notice = $state(false);
+  let showStarterModal = $state(false);
 
   let showDeckModal = $state(false);
   let editingDeck = $state<DeckWithStats | null>(null);
@@ -152,6 +156,21 @@
           // Offline or GitHub unreachable — stay silent
         }
       })();
+      void (async () => {
+        try {
+          const pack = await dictionaryApi.getPackInfo();
+          if (cancelled) return;
+          const dismissedV2 =
+            typeof localStorage !== "undefined"
+              ? localStorage.getItem("vlearning:dismissed_dict_v2")
+              : null;
+          if (pack.installed && pack.needsV2Upgrade && dismissedV2 !== "1") {
+            showDictV2Notice = true;
+          }
+        } catch {
+          // ignore
+        }
+      })();
     }, 1500);
 
     return () => {
@@ -160,6 +179,13 @@
       window.removeEventListener("vlearning:data-restored", onRestored);
     };
   });
+
+  function dismissDictV2Notice() {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("vlearning:dismissed_dict_v2", "1");
+    }
+    showDictV2Notice = false;
+  }
 
   function dismissUpdateBanner() {
     if (availableUpdate && typeof localStorage !== "undefined") {
@@ -279,6 +305,35 @@
               </div>
             </div>
           {/if}
+          {#if showDictV2Notice}
+            <div
+              class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber/30 bg-amber-soft px-4 py-3 text-xs shadow-xs"
+            >
+              <div>
+                <p class="font-bold text-ink">{t("dict.v2UpdateTitle")}</p>
+                <p class="text-[11px] text-muted">{t("dict.v2UpdateDesc")}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick={() => {
+                    showDictV2Notice = false;
+                    selectTab("settings");
+                  }}
+                  class="rounded-xl bg-amber px-3 py-1.5 font-semibold text-white transition hover:opacity-90"
+                >
+                  {t("dict.openSettings")}
+                </button>
+                <button
+                  type="button"
+                  onclick={dismissDictV2Notice}
+                  class="rounded-xl border border-line bg-surface px-2.5 py-1.5 font-semibold text-muted transition hover:text-ink"
+                >
+                  {t("app.updateDismiss")}
+                </button>
+              </div>
+            </div>
+          {/if}
           {#if activeTab === "dashboard"}
             <DashboardView
               {decks}
@@ -333,6 +388,14 @@
                       </button>
                     </div>
 
+                    <button
+                      type="button"
+                      onclick={() => (showStarterModal = true)}
+                      class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-xs transition hover:border-primary/50 hover:bg-subtle"
+                    >
+                      <GraduationCap class="h-3.5 w-3.5 text-teal" />
+                      {t("decks.starterPacks")}
+                    </button>
                     <button
                       type="button"
                       onclick={() => (showImportModal = true)}
@@ -476,6 +539,14 @@
   }}
   onCreated={refreshDashboard}
 />
+
+{#if showStarterModal}
+  <StarterDecksModal
+    onCreated={refreshDashboard}
+    onOpenSettings={() => selectTab("settings")}
+    onClose={() => (showStarterModal = false)}
+  />
+{/if}
 
 <BulkImportModal
   open={showImportModal}

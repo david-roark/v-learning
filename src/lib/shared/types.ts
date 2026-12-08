@@ -133,13 +133,23 @@ export interface DictionaryEntry {
   audioUrl: string | null;
   source: string;
   matchedForm: string | null;
+  cefrLevel?: string | null;
+  goals?: string[];
   variants: string[];
   sources: string[];
   senses: DictionarySense[];
 }
 
+export interface StarterDeckPreset {
+  id: string;
+  category: "level" | "goal";
+  availableCount: number;
+}
+
 export interface DictPackInfo {
   installed: boolean;
+  schemaVersion?: string | null;
+  needsV2Upgrade?: boolean;
   profile: string | null;
   wordCount: number;
   senseCount: number;

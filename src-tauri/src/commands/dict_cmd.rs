@@ -4,7 +4,7 @@ use crate::db::dict_pack_repo::{self, DictPackInfo, DictPackState};
 use crate::db::{DbState, dict_repo};
 use crate::dictionary;
 use crate::error::{AppError, AppResult};
-use crate::models::DictionaryEntry;
+use crate::models::{ApkgImportReport, DictionaryEntry, StarterDeckPreset};
 
 #[tauri::command]
 pub async fn lookup_word(
@@ -173,4 +173,47 @@ pub fn remove_dict_pack(app: AppHandle, dict_pack: State<'_, DictPackState>) -> 
         .map_err(|e| AppError::Internal(e.to_string()))?;
     let pack_path = app_dir.join("dict.db");
     dict_pack_repo::remove_pack(&dict_pack, &pack_path)
+}
+
+#[tauri::command]
+pub fn list_starter_deck_presets(
+    dict_pack: State<'_, DictPackState>,
+) -> AppResult<Vec<StarterDeckPreset>> {
+    let guard = dict_pack
+        .0
+        .lock()
+        .map_err(|_| AppError::Internal("Dictionary pack lock poisoned".into()))?;
+    let Some(pack_conn) = guard.as_ref() else {
+        return Ok(Vec::new());
+    };
+    dict_pack_repo::list_starter_presets(pack_conn)
+}
+
+#[tauri::command]
+pub fn create_starter_deck(
+    db: State<'_, DbState>,
+    dict_pack: State<'_, DictPackState>,
+    preset_id: String,
+    deck_name: String,
+    limit: Option<i64>,
+) -> AppResult<ApkgImportReport> {
+    let mut user_conn =
+        db.0.lock()
+            .map_err(|_| AppError::Internal("Database lock poisoned".into()))?;
+    let pack_guard = dict_pack
+        .0
+        .lock()
+        .map_err(|_| AppError::Internal("Dictionary pack lock poisoned".into()))?;
+    let pack_conn = pack_guard.as_ref().ok_or_else(|| {
+        AppError::Validation(
+            "Hãy cài đặt gói từ điển offline (dict.db) trong Cài đặt trước.".into(),
+        )
+    })?;
+    dict_pack_repo::generate_starter_deck(
+        &mut user_conn,
+        pack_conn,
+        &preset_id,
+        &deck_name,
+        limit.unwrap_or(100),
+    )
 }

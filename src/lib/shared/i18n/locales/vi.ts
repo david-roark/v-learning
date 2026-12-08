@@ -591,6 +591,32 @@ export const vi = {
   "app.checkingUpdate": "Đang kiểm tra...",
   "app.upToDate": "Bạn đang dùng phiên bản mới nhất (v{version}).",
   "app.updateCheckFailed": "Không thể kiểm tra cập nhật lúc này.",
+  "dict.v2UpdateTitle": "Đã có gói từ điển mới (v2) hỗ trợ phân loại CEFR & Mục tiêu",
+  "dict.v2UpdateDesc":
+    "Hãy cập nhật lại dict.db trong Cài đặt để hiện nhãn A1–C1, tag IELTS/TOEIC/Business và dùng Kho bộ thẻ mẫu.",
+  "dict.openSettings": "Mở Cài đặt",
+  "decks.starterPacks": "Kho bộ thẻ mẫu",
+  "starter.title": "Kho bộ thẻ theo Trình độ & Mục tiêu",
+  "starter.subtitle":
+    "Sinh nhanh bộ thẻ FSRS từ từ điển offline đã phân loại theo chuẩn CEFR và mục tiêu học.",
+  "starter.tabLevel": "Theo Trình độ (CEFR)",
+  "starter.tabGoal": "Theo Mục tiêu",
+  "starter.wordsAvailable": "{count} từ khả dụng",
+  "starter.batchSize": "Số thẻ muốn tạo:",
+  "starter.createBtn": "Tạo bộ thẻ",
+  "starter.creating": "Đang tạo...",
+  "starter.createdToast": 'Đã tạo "{name}" gồm {count} thẻ mới.',
+  "starter.needDictV2":
+    "Cần gói từ điển offline v2 (có phân loại CEFR & Mục tiêu). Vui lòng cài hoặc cập nhật dict.db trong Cài đặt.",
+  "starter.preset.level:A1": "A1 · Nền tảng cơ bản",
+  "starter.preset.level:A2": "A2 · Sơ cấp",
+  "starter.preset.level:B1": "B1 · Trung cấp",
+  "starter.preset.level:B2": "B2 · Trung cao cấp",
+  "starter.preset.level:C1": "C1 · Nâng cao",
+  "starter.preset.goal:general": "Tiếng Anh cốt lõi (NGSL)",
+  "starter.preset.goal:ielts": "IELTS / Học thuật (NAWL)",
+  "starter.preset.goal:business": "Công sở / Kinh doanh (BSL)",
+  "starter.preset.goal:toeic": "Luyện thi TOEIC (TSL)",
 } as const;
 
 export type TranslationKey = keyof typeof vi;

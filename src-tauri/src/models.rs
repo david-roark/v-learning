@@ -167,9 +167,21 @@ pub struct DictionaryEntry {
     pub audio_url: Option<String>,
     pub source: String,
     pub matched_form: Option<String>,
+    #[serde(default)]
+    pub cefr_level: Option<String>,
+    #[serde(default)]
+    pub goals: Vec<String>,
     pub variants: Vec<String>,
     pub sources: Vec<String>,
     pub senses: Vec<DictionarySense>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StarterDeckPreset {
+    pub id: String,
+    pub category: String,
+    pub available_count: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
