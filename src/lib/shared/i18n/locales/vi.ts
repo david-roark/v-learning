@@ -583,6 +583,14 @@ export const vi = {
   "settings.mascotNamePlaceholder": "V-Learning",
   "settings.mascotNameHint": "Để trống sẽ dùng tên mặc định là V-Learning (tối đa 24 ký tự).",
   "settings.mascotResetName": "Mặc định",
+  "app.updateAvailable": "Đã có phiên bản mới v{version}!",
+  "app.updateCurrent": "Bạn đang dùng v{current}.",
+  "app.updateDownload": "Tải bản mới",
+  "app.updateDismiss": "Để sau",
+  "app.checkUpdate": "Kiểm tra cập nhật",
+  "app.checkingUpdate": "Đang kiểm tra...",
+  "app.upToDate": "Bạn đang dùng phiên bản mới nhất (v{version}).",
+  "app.updateCheckFailed": "Không thể kiểm tra cập nhật lúc này.",
 } as const;
 
 export type TranslationKey = keyof typeof vi;

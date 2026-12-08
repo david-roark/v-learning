@@ -588,4 +588,12 @@ export const en: Record<TranslationKey, string> = {
   "settings.mascotNamePlaceholder": "V-Learning",
   "settings.mascotNameHint": "Leave blank to use the default name (V-Learning). Max 24 characters.",
   "settings.mascotResetName": "Reset",
+  "app.updateAvailable": "New version v{version} is available!",
+  "app.updateCurrent": "You are on v{current}.",
+  "app.updateDownload": "Download update",
+  "app.updateDismiss": "Later",
+  "app.checkUpdate": "Check for updates",
+  "app.checkingUpdate": "Checking...",
+  "app.upToDate": "You're up to date (v{version}).",
+  "app.updateCheckFailed": "Could not check for updates right now.",
 };

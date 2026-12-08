@@ -267,3 +267,12 @@ export interface BackupRestoreReport {
   cards: number;
   reviewLogs: number;
 }
+
+export interface AppUpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseUrl: string;
+  releaseNotes?: string | null;
+  publishedAt?: string | null;
+}

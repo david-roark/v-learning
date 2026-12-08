@@ -54,7 +54,7 @@
     type TranslationKey,
   } from "$lib/shared/i18n/i18n.svelte";
   import { toast } from "$lib/shared/toast.svelte";
-  import type { GoogleDriveBackupInfo, LocalBackupEntry } from "$lib/shared/types";
+  import type { AppUpdateInfo, GoogleDriveBackupInfo, LocalBackupEntry } from "$lib/shared/types";
 
   interface Props {
     onRestored: () => void;
@@ -185,6 +185,26 @@
   const REPO_URL = "https://github.com/david-roark/v-learning";
   const LICENSE_URL = "https://github.com/david-roark/v-learning/blob/main/LICENSE";
   let appVersion = $state("0.3.0");
+  let checkingUpdate = $state(false);
+  let updateResult = $state<AppUpdateInfo | null>(null);
+
+  async function handleManualUpdateCheck() {
+    if (checkingUpdate) return;
+    checkingUpdate = true;
+    try {
+      const info = await invokeCmd<AppUpdateInfo>("check_app_update");
+      updateResult = info;
+      if (info.hasUpdate) {
+        toast.info(t("app.updateAvailable", { version: info.latestVersion }));
+      } else {
+        toast.success(t("app.upToDate", { version: info.currentVersion }));
+      }
+    } catch {
+      toast.error(t("app.updateCheckFailed"));
+    } finally {
+      checkingUpdate = false;
+    }
+  }
 
   function detectAiProvider(url: string): ProviderId {
     const clean = url.trim().replace(/\/+$/, "");
@@ -1568,7 +1588,17 @@
             </p>
           </div>
 
-          <div class="pt-1">
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onclick={handleManualUpdateCheck}
+              disabled={checkingUpdate}
+              class="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary-soft px-4 py-2 text-xs font-semibold text-primary transition hover:opacity-90 disabled:opacity-50"
+            >
+              <RefreshCw class="h-3.5 w-3.5 {checkingUpdate ? 'animate-spin' : ''}" />
+              {checkingUpdate ? t("app.checkingUpdate") : t("app.checkUpdate")}
+            </button>
+
             <button
               type="button"
               onclick={() => handleOpenExternal(REPO_URL)}
@@ -1578,6 +1608,23 @@
               GitHub: david-roark/v-learning
             </button>
           </div>
+
+          {#if updateResult?.hasUpdate}
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary-soft px-3.5 py-2.5 text-xs"
+            >
+              <span class="font-semibold text-ink">
+                {t("app.updateAvailable", { version: updateResult.latestVersion })}
+              </span>
+              <button
+                type="button"
+                onclick={() => handleOpenExternal(updateResult!.releaseUrl)}
+                class="rounded-lg bg-primary px-3 py-1 font-semibold text-primary-fg hover:bg-primary-hover"
+              >
+                {t("app.updateDownload")}
+              </button>
+            </div>
+          {/if}
         </div>
       {/if}
     </div>

@@ -8,3 +8,4 @@ pub mod note_cmd;
 pub mod reader_cmd;
 pub mod study_cmd;
 pub mod sync_cmd;
+pub mod update_cmd;

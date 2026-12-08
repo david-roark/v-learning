@@ -16,7 +16,7 @@ use tauri::Manager;
 
 use commands::{
     ai_cmd, analytics_cmd, anki_cmd, deck_cmd, dict_cmd, media_cmd, note_cmd, reader_cmd,
-    study_cmd, sync_cmd,
+    study_cmd, sync_cmd, update_cmd,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -93,6 +93,7 @@ pub fn run() {
             sync_cmd::google_drive_complete_login,
             sync_cmd::google_drive_cancel_login,
             sync_cmd::google_drive_logout,
+            update_cmd::check_app_update,
             sync_cmd::sync_google_drive_push,
             sync_cmd::sync_google_drive_pull,
             sync_cmd::sync_google_drive_merge,

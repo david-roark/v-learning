@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Flame, Plus, Search, Upload, X } from "@lucide/svelte";
+  import { openUrl } from "@tauri-apps/plugin-opener";
+  import { Flame, Plus, Search, Sparkles, Upload, X } from "@lucide/svelte";
   import { onMount } from "svelte";
   import { analyticsApi } from "$lib/features/analytics/api";
   import AnalyticsView from "$lib/features/analytics/AnalyticsView.svelte";
@@ -20,7 +21,13 @@
   import StudySession from "$lib/features/study/components/StudySession.svelte";
   import Sidebar, { type NavTab } from "$lib/shared/components/Sidebar.svelte";
   import { i18nState, setLocale, t } from "$lib/shared/i18n/i18n.svelte";
-  import type { AnalyticsSummary, DailyStats, DeckWithStats } from "$lib/shared/types";
+  import { invokeCmd } from "$lib/shared/tauri";
+  import type {
+    AnalyticsSummary,
+    AppUpdateInfo,
+    DailyStats,
+    DeckWithStats,
+  } from "$lib/shared/types";
 
   let decks = $state<DeckWithStats[]>([]);
   let stats = $state<DailyStats>({ reviewedToday: 0, newLearnedToday: 0, dueRemaining: 0 });
@@ -32,6 +39,7 @@
   let decksSubView = $state<"decks" | "explorer">("decks");
   let managingDeck = $state<DeckWithStats | null>(null);
   let readerFocusMode = $state(false);
+  let availableUpdate = $state<AppUpdateInfo | null>(null);
 
   let showDeckModal = $state(false);
   let editingDeck = $state<DeckWithStats | null>(null);
@@ -126,10 +134,48 @@
       void refreshDashboard();
     };
     window.addEventListener("vlearning:data-restored", onRestored);
+
+    let cancelled = false;
+    const updateTimer = setTimeout(() => {
+      void (async () => {
+        try {
+          const info = await invokeCmd<AppUpdateInfo>("check_app_update");
+          if (cancelled || !info.hasUpdate) return;
+          const dismissed =
+            typeof localStorage !== "undefined"
+              ? localStorage.getItem("vlearning:dismissed_update")
+              : null;
+          if (dismissed !== info.latestVersion) {
+            availableUpdate = info;
+          }
+        } catch {
+          // Offline or GitHub unreachable — stay silent
+        }
+      })();
+    }, 1500);
+
     return () => {
+      cancelled = true;
+      clearTimeout(updateTimer);
       window.removeEventListener("vlearning:data-restored", onRestored);
     };
   });
+
+  function dismissUpdateBanner() {
+    if (availableUpdate && typeof localStorage !== "undefined") {
+      localStorage.setItem("vlearning:dismissed_update", availableUpdate.latestVersion);
+    }
+    availableUpdate = null;
+  }
+
+  async function openUpdateRelease() {
+    if (!availableUpdate) return;
+    try {
+      await openUrl(availableUpdate.releaseUrl);
+    } catch {
+      window.open(availableUpdate.releaseUrl, "_blank", "noopener,noreferrer");
+    }
+  }
 </script>
 
 <svelte:window onkeydown={handleGlobalShortcut} />
@@ -196,6 +242,43 @@
         class="flex-1 overflow-y-auto px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-24 sm:px-6 sm:pt-6 md:pb-8"
       >
         <div class="mx-auto w-full {readerFocusMode ? 'max-w-5xl' : 'max-w-7xl'}">
+          {#if availableUpdate}
+            <div
+              class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary-soft px-4 py-3 text-xs shadow-xs"
+            >
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-fg"
+                >
+                  <Sparkles class="h-3.5 w-3.5" />
+                </span>
+                <div>
+                  <p class="font-bold text-ink">
+                    {t("app.updateAvailable", { version: availableUpdate.latestVersion })}
+                  </p>
+                  <p class="text-[11px] text-muted">
+                    {t("app.updateCurrent", { current: availableUpdate.currentVersion })}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick={openUpdateRelease}
+                  class="rounded-xl bg-primary px-3 py-1.5 font-semibold text-primary-fg transition hover:bg-primary-hover"
+                >
+                  {t("app.updateDownload")}
+                </button>
+                <button
+                  type="button"
+                  onclick={dismissUpdateBanner}
+                  class="rounded-xl border border-line bg-surface px-2.5 py-1.5 font-semibold text-muted transition hover:text-ink"
+                >
+                  {t("app.updateDismiss")}
+                </button>
+              </div>
+            </div>
+          {/if}
           {#if activeTab === "dashboard"}
             <DashboardView
               {decks}
