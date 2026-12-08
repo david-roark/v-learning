@@ -33,6 +33,7 @@ webpki-roots = "0.26"
 base64 = "0.23"
 sha2 = "0.10"
 flate2 = "1.1"
+ruzstd = "0.7"
 zip = { version = "9.6.0", default-features = false, features = ["deflate"] }
 tauri-plugin-dialog = "2"
 

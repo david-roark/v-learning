@@ -23,9 +23,45 @@ export function detectDelimiter(sample: string): string {
   return counts[0].n > 0 ? counts[0].d : ",";
 }
 
+function parseAnkiSeparatorDirective(line: string): string | null {
+  const match = line.match(/^#separator\s*:\s*(.+)$/i);
+  if (!match) return null;
+  const val = match[1].trim().toLowerCase();
+  if (val === "tab" || val === "\\t") return "\t";
+  if (val === "comma") return ",";
+  if (val === "semicolon") return ";";
+  if (val === "pipe") return "|";
+  if (val === "space") return " ";
+  return val.length === 1 ? val : null;
+}
+
 export function parseDelimitedText(rawText: string): ParsedDelimited {
-  const text = rawText.replace(/^\uFEFF/, "");
-  const delimiter = detectDelimiter(text);
+  let text = rawText.replace(/^\uFEFF/, "");
+  let forcedDelimiter: string | null = null;
+
+  // Strip Anki plain-text export metadata headers (#separator:tab, #html:true, etc.)
+  const lines = text.split(/\r?\n/);
+  let dataStartIdx = 0;
+  while (dataStartIdx < lines.length) {
+    const line = lines[dataStartIdx] ?? "";
+    const trimmed = line.trim();
+    if (trimmed.startsWith("#")) {
+      const sep = parseAnkiSeparatorDirective(trimmed);
+      if (sep) forcedDelimiter = sep;
+      dataStartIdx += 1;
+      continue;
+    }
+    if (trimmed.length === 0) {
+      dataStartIdx += 1;
+      continue;
+    }
+    break;
+  }
+  if (dataStartIdx > 0) {
+    text = lines.slice(dataStartIdx).join("\n");
+  }
+
+  const delimiter = forcedDelimiter ?? detectDelimiter(text);
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";

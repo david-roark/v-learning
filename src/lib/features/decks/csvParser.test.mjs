@@ -32,3 +32,18 @@ test("suggestColumnMapping maps common header names", () => {
   assert.equal(mapping.example, 3);
   assert.equal(mapping.collocations, -1);
 });
+
+test("parseDelimitedText handles Anki plain-text export #separator directives", () => {
+  const raw = [
+    "#separator:tab",
+    "#html:true",
+    "#tags column:3",
+    "ephemeral\tngắn ngủi\tielts",
+    "resilient\tkiên cường\tc1",
+  ].join("\n");
+  const parsed = parseDelimitedText(raw);
+  assert.equal(parsed.delimiter, "\t");
+  assert.equal(parsed.rows.length, 2);
+  assert.deepEqual(parsed.rows[0], ["ephemeral", "ngắn ngủi", "ielts"]);
+  assert.deepEqual(parsed.rows[1], ["resilient", "kiên cường", "c1"]);
+});

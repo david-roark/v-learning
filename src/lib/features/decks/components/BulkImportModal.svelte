@@ -108,12 +108,12 @@
     try {
       const selected = await openFileDialog({
         multiple: false,
-        filters: [{ name: "Anki Package", extensions: ["apkg"] }],
+        filters: [{ name: "Anki Package", extensions: ["apkg", "colpkg"] }],
       });
       if (!selected || typeof selected !== "string") return;
       importing = true;
       const base = selected.split(/[\\/]/).pop() ?? "Imported Anki Deck";
-      const deckName = base.replace(/\.apkg$/i, "");
+      const deckName = base.replace(/\.(apkg|colpkg)$/i, "");
       const report = await invokeCmd<ApkgImportReport>("import_apkg_from_path", {
         path: selected,
         deckName,
@@ -136,7 +136,7 @@
 
   async function processFile(file: File) {
     const lower = file.name.toLowerCase();
-    if (lower.endsWith(".apkg")) {
+    if (lower.endsWith(".apkg") || lower.endsWith(".colpkg")) {
       if (file.size > 10 * 1024 * 1024) {
         toast.warning(t("import.apkgLargeHint"));
         return;
@@ -144,7 +144,7 @@
       importing = true;
       try {
         const buf = new Uint8Array(await file.arrayBuffer());
-        const deckName = file.name.replace(/\.apkg$/i, "");
+        const deckName = file.name.replace(/\.(apkg|colpkg)$/i, "");
         const report = await invokeCmd<ApkgImportReport>("import_apkg", {
           deckName,
           bytes: Array.from(buf),
@@ -373,7 +373,7 @@
               <p class="mt-1 text-xs text-muted">{t("import.dropzoneHint")}</p>
               <input
                 type="file"
-                accept=".apkg,.csv,.tsv,.txt"
+                accept=".apkg,.colpkg,.csv,.tsv,.txt"
                 onchange={handleFileInput}
                 disabled={importing}
                 class="hidden"

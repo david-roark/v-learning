@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 use std::fs::{self, File};
-use std::io::{Cursor, Read, Seek};
+use std::io::{Cursor, Read, Seek, Write};
 use std::path::Path;
 
 use rusqlite::Connection;
+use ruzstd::StreamingDecoder;
 use serde_json::Value;
 use uuid::Uuid;
 use zip::ZipArchive;
@@ -80,7 +81,24 @@ fn strip_html_and_sound(input: &str) -> String {
 }
 
 fn load_model_fields(anki: &Connection) -> HashMap<i64, Vec<String>> {
-    let mut map = HashMap::new();
+    let mut map: HashMap<i64, Vec<String>> = HashMap::new();
+
+    // Anki 2.1.28+ / schema v18+ stores note type fields in the `fields` table
+    if let Ok(mut stmt) = anki.prepare("SELECT ntid, name FROM fields ORDER BY ntid, ord")
+        && let Ok(rows) = stmt.query_map([], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        })
+    {
+        for row in rows.flatten() {
+            map.entry(row.0)
+                .or_default()
+                .push(row.1.trim().to_lowercase());
+        }
+        if !map.is_empty() {
+            return map;
+        }
+    }
+
     let Ok(models_json) = anki.query_row("SELECT models FROM col LIMIT 1", [], |row| {
         row.get::<_, String>(0)
     }) else {
@@ -148,7 +166,7 @@ fn extract_note_fields(
         )
         .unwrap_or_else(|| strip_html_and_sound(parts.first().copied().unwrap_or("")));
 
-        let meaning = pick_by_patterns(
+        let mut meaning = pick_by_patterns(
             parts,
             names,
             &[
@@ -160,9 +178,21 @@ fn extract_note_fields(
                 "translation",
                 "nghĩa",
                 "full vietnamese",
+                "answer",
+                "gloss",
             ],
         )
         .unwrap_or_else(|| strip_html_and_sound(parts.get(1).copied().unwrap_or("")));
+
+        if meaning.is_empty() {
+            for raw in parts {
+                let candidate = strip_html_and_sound(raw);
+                if !candidate.is_empty() && candidate != word {
+                    meaning = candidate;
+                    break;
+                }
+            }
+        }
 
         let ipa = pick_by_patterns(
             parts,
@@ -336,16 +366,128 @@ fn sanitize_media_filename(deck_prefix: &str, original: &str) -> String {
     }
 }
 
+const ZSTD_MAGIC: [u8; 4] = [0x28, 0xB5, 0x2F, 0xFD];
+
+fn decompress_zstd_bytes(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut decoder = StreamingDecoder::new(Cursor::new(bytes)).ok()?;
+    let mut out = Vec::new();
+    decoder.read_to_end(&mut out).ok()?;
+    Some(out)
+}
+
+fn read_varint(bytes: &[u8], pos: &mut usize) -> Option<u64> {
+    let mut val = 0_u64;
+    let mut shift = 0_u32;
+    while *pos < bytes.len() && shift < 64 {
+        let b = bytes[*pos];
+        *pos += 1;
+        val |= u64::from(b & 0x7F) << shift;
+        if (b & 0x80) == 0 {
+            return Some(val);
+        }
+        shift += 7;
+    }
+    None
+}
+
+fn parse_protobuf_media_entries(bytes: &[u8]) -> HashMap<String, String> {
+    let mut name_to_key = HashMap::new();
+    let mut pos = 0_usize;
+    let mut idx = 0_usize;
+
+    while pos < bytes.len() {
+        let Some(tag) = read_varint(bytes, &mut pos) else {
+            break;
+        };
+        let field_num = tag >> 3;
+        let wire_type = tag & 0x07;
+        if wire_type != 2 {
+            break;
+        }
+        let Some(len_u64) = read_varint(bytes, &mut pos) else {
+            break;
+        };
+        let Ok(len) = usize::try_from(len_u64) else {
+            break;
+        };
+        if pos.saturating_add(len) > bytes.len() {
+            break;
+        }
+        let entry_bytes = &bytes[pos..pos + len];
+        pos += len;
+
+        if field_num == 1 {
+            let mut epos = 0_usize;
+            while epos < entry_bytes.len() {
+                let Some(etag) = read_varint(entry_bytes, &mut epos) else {
+                    break;
+                };
+                let efnum = etag >> 3;
+                let ewire = etag & 0x07;
+                match ewire {
+                    2 => {
+                        let Some(elen_u64) = read_varint(entry_bytes, &mut epos) else {
+                            break;
+                        };
+                        let Ok(elen) = usize::try_from(elen_u64) else {
+                            break;
+                        };
+                        if epos.saturating_add(elen) > entry_bytes.len() {
+                            break;
+                        }
+                        if efnum == 1
+                            && let Ok(name) = std::str::from_utf8(&entry_bytes[epos..epos + elen])
+                            && !name.trim().is_empty()
+                        {
+                            name_to_key.insert(name.to_string(), idx.to_string());
+                        }
+                        epos += elen;
+                    }
+                    0 => {
+                        if read_varint(entry_bytes, &mut epos).is_none() {
+                            break;
+                        }
+                    }
+                    5 => {
+                        if epos.saturating_add(4) > entry_bytes.len() {
+                            break;
+                        }
+                        epos += 4;
+                    }
+                    1 => {
+                        if epos.saturating_add(8) > entry_bytes.len() {
+                            break;
+                        }
+                        epos += 8;
+                    }
+                    _ => break,
+                }
+            }
+            idx += 1;
+        }
+    }
+    name_to_key
+}
+
 fn load_media_map<R: Read + Seek>(archive: &mut ZipArchive<R>) -> HashMap<String, String> {
     let mut name_to_key = HashMap::new();
     let Ok(mut entry) = archive.by_name("media") else {
         return name_to_key;
     };
-    let mut raw = String::new();
-    if entry.read_to_string(&mut raw).is_err() {
+    let mut raw_bytes = Vec::new();
+    if entry.read_to_end(&mut raw_bytes).is_err() {
         return name_to_key;
     }
-    if let Ok(Value::Object(map)) = serde_json::from_str::<Value>(&raw) {
+
+    let decoded_bytes = if raw_bytes.starts_with(&ZSTD_MAGIC) {
+        decompress_zstd_bytes(&raw_bytes).unwrap_or(raw_bytes)
+    } else {
+        raw_bytes
+    };
+
+    if let Ok(raw_str) = std::str::from_utf8(&decoded_bytes)
+        && let Ok(Value::Object(map)) = serde_json::from_str::<Value>(raw_str)
+    {
         for (zip_key, val) in map {
             if let Some(orig_name) = val.as_str()
                 && !orig_name.trim().is_empty()
@@ -353,8 +495,10 @@ fn load_media_map<R: Read + Seek>(archive: &mut ZipArchive<R>) -> HashMap<String
                 name_to_key.insert(orig_name.to_string(), zip_key);
             }
         }
+        return name_to_key;
     }
-    name_to_key
+
+    parse_protobuf_media_entries(&decoded_bytes)
 }
 
 fn extract_media_entry<R: Read + Seek>(
@@ -376,7 +520,21 @@ fn extract_media_entry<R: Read + Seek>(
     let dest_name = sanitize_media_filename(deck_prefix, orig_name);
     let dest_path = dir.join(&dest_name);
     let mut out_file = File::create(&dest_path).ok()?;
-    if std::io::copy(&mut entry, &mut out_file).is_err() {
+
+    let mut head = [0_u8; 4];
+    let head_len = entry.read(&mut head).ok()?;
+    let copy_ok = if head_len == 4 && head == ZSTD_MAGIC {
+        let chained = Cursor::new(head).chain(entry);
+        match StreamingDecoder::new(chained) {
+            Ok(mut decoder) => std::io::copy(&mut decoder, &mut out_file).is_ok(),
+            Err(_) => false,
+        }
+    } else {
+        out_file.write_all(&head[..head_len]).is_ok()
+            && std::io::copy(&mut entry, &mut out_file).is_ok()
+    };
+
+    if !copy_ok {
         let _ = fs::remove_file(&dest_path);
         return None;
     }
@@ -393,13 +551,15 @@ pub fn import_apkg_reader<R: Read + Seek>(
     let mut archive = ZipArchive::new(reader)
         .map_err(|e| AppError::Validation(format!("File .apkg không hợp lệ: {e}")))?;
 
-    let db_entry_name = if archive.by_name("collection.anki21").is_ok() {
+    let db_entry_name = if archive.by_name("collection.anki21b").is_ok() {
+        "collection.anki21b"
+    } else if archive.by_name("collection.anki21").is_ok() {
         "collection.anki21"
     } else if archive.by_name("collection.anki2").is_ok() {
         "collection.anki2"
     } else {
         return Err(AppError::Validation(
-            "Không tìm thấy collection.anki2/anki21 trong file .apkg".into(),
+            "Không tìm thấy collection.anki2/anki21/anki21b trong file .apkg".into(),
         ));
     };
 
@@ -410,7 +570,25 @@ pub fn import_apkg_reader<R: Read + Seek>(
             .map_err(|e| AppError::Internal(e.to_string()))?;
         let mut out_file =
             File::create(&temp_path).map_err(|e| AppError::Internal(e.to_string()))?;
-        std::io::copy(&mut entry, &mut out_file).map_err(|e| AppError::Internal(e.to_string()))?;
+
+        let mut head = [0_u8; 4];
+        let head_len = entry
+            .read(&mut head)
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        if head_len == 4 && head == ZSTD_MAGIC {
+            let chained = Cursor::new(head).chain(entry);
+            let mut decoder = StreamingDecoder::new(chained).map_err(|e| {
+                AppError::Validation(format!("Không thể giải nén {db_entry_name}: {e}"))
+            })?;
+            std::io::copy(&mut decoder, &mut out_file)
+                .map_err(|e| AppError::Validation(format!("Lỗi giải nén {db_entry_name}: {e}")))?;
+        } else {
+            out_file
+                .write_all(&head[..head_len])
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+            std::io::copy(&mut entry, &mut out_file)
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+        }
     }
 
     let anki_conn = Connection::open(&temp_path);
@@ -419,19 +597,32 @@ pub fn import_apkg_reader<R: Read + Seek>(
         let model_fields = load_model_fields(&anki);
 
         let has_mid = anki.prepare("SELECT mid, flds FROM notes LIMIT 0").is_ok();
+        let has_tags = anki.prepare("SELECT tags FROM notes LIMIT 0").is_ok();
 
-        let mut raw_notes: Vec<(Option<i64>, String)> = Vec::new();
-        if has_mid {
+        let mut raw_notes: Vec<(Option<i64>, String, Option<String>)> = Vec::new();
+        if has_mid && has_tags {
+            let mut stmt = anki.prepare("SELECT mid, flds, tags FROM notes")?;
+            let rows = stmt.query_map([], |row| {
+                Ok((
+                    Some(row.get::<_, i64>(0)?),
+                    row.get::<_, String>(1)?,
+                    Some(row.get::<_, String>(2)?),
+                ))
+            })?;
+            for r in rows {
+                raw_notes.push(r?);
+            }
+        } else if has_mid {
             let mut stmt = anki.prepare("SELECT mid, flds FROM notes")?;
             let rows = stmt.query_map([], |row| {
-                Ok((Some(row.get::<_, i64>(0)?), row.get::<_, String>(1)?))
+                Ok((Some(row.get::<_, i64>(0)?), row.get::<_, String>(1)?, None))
             })?;
             for r in rows {
                 raw_notes.push(r?);
             }
         } else {
             let mut stmt = anki.prepare("SELECT flds FROM notes")?;
-            let rows = stmt.query_map([], |row| Ok((None, row.get::<_, String>(0)?)))?;
+            let rows = stmt.query_map([], |row| Ok((None, row.get::<_, String>(0)?, None)))?;
             for r in rows {
                 raw_notes.push(r?);
             }
@@ -467,7 +658,7 @@ pub fn import_apkg_reader<R: Read + Seek>(
         let deck_prefix: String = deck.id.chars().take(8).collect();
         let mut extracted_cache: HashMap<String, String> = HashMap::new();
 
-        for (mid_opt, flds) in raw_notes {
+        for (mid_opt, flds, raw_tags) in raw_notes {
             let parts: Vec<&str> = flds.split('\x1f').collect();
             let field_names = mid_opt.and_then(|mid| model_fields.get(&mid));
             let (word, meaning, ipa, example) = extract_note_fields(&parts, field_names);
@@ -476,6 +667,11 @@ pub fn import_apkg_reader<R: Read + Seek>(
                 skipped += 1;
                 continue;
             }
+
+            let tags = raw_tags.and_then(|t| {
+                let items: Vec<String> = t.split_whitespace().map(str::to_string).collect();
+                if items.is_empty() { None } else { Some(items) }
+            });
 
             let (audio_path, image_path) = if let Some(dir) = media_dir {
                 let (audio_ref, image_ref) = extract_note_media(&parts, field_names);
@@ -516,7 +712,7 @@ pub fn import_apkg_reader<R: Read + Seek>(
                     collocations: None,
                     audio_path,
                     image_path,
-                    tags: None,
+                    tags,
                 },
             ) {
                 Ok(_) => imported += 1,
@@ -766,5 +962,104 @@ mod tests {
         assert!(!sanitized.contains('/'));
         assert!(!sanitized.contains('\\'));
         assert!(!sanitized.contains(".."));
+    }
+
+    fn wrap_zstd_raw_frame(payload: &[u8]) -> Vec<u8> {
+        // Zstd magic (4) + FHD 0x20 (1 byte, single segment, 1-byte FCS? no, 0x00 = no dict, no FCS, 1-byte window desc 0x00)
+        // Frame_Header: FHD=0x00, Window_Descriptor=0x00
+        let mut out = Vec::with_capacity(payload.len() + 16);
+        out.extend_from_slice(&ZSTD_MAGIC);
+        out.push(0x00); // Frame_Header_Descriptor
+        out.push(0x00); // Window_Descriptor
+        let len = payload.len() as u32;
+        // 3-byte little-endian block header: Last_Block=1 (bit 0), Block_Type=0 (Raw, bits 1-2), Block_Size = len << 3
+        let hdr = (len << 3) | 1;
+        out.push((hdr & 0xFF) as u8);
+        out.push(((hdr >> 8) & 0xFF) as u8);
+        out.push(((hdr >> 16) & 0xFF) as u8);
+        out.extend_from_slice(payload);
+        out
+    }
+
+    #[test]
+    fn parse_protobuf_media_entries_decodes_anki21b_manifest() {
+        // MediaEntry 0: name = "cat.mp3" (field 1 = 0x0a, len 7)
+        // MediaEntry 1: name = "dog.jpg" (field 1 = 0x0a, len 7) + field 2 (size varint)
+        let mut pb = Vec::new();
+        pb.extend_from_slice(&[0x0a, 9, 0x0a, 7]);
+        pb.extend_from_slice(b"cat.mp3");
+        pb.extend_from_slice(&[0x0a, 11, 0x0a, 7]);
+        pb.extend_from_slice(b"dog.jpg");
+        pb.extend_from_slice(&[0x10, 42]);
+
+        let map = parse_protobuf_media_entries(&pb);
+        assert_eq!(map.get("cat.mp3").map(String::as_str), Some("0"));
+        assert_eq!(map.get("dog.jpg").map(String::as_str), Some("1"));
+    }
+
+    #[test]
+    fn import_apkg_supports_anki21b_zstd_fields_table_protobuf_media_and_tags() {
+        let anki_tmp = std::env::temp_dir().join(format!("test_anki21b_{}.db", Uuid::new_v4()));
+        let media_dir = std::env::temp_dir().join(format!("test_media_21b_{}", Uuid::new_v4()));
+        {
+            let anki = Connection::open(&anki_tmp).expect("create anki21b db");
+            anki.execute_batch(
+                "CREATE TABLE fields (ntid INTEGER NOT NULL, ord INTEGER NOT NULL, name TEXT NOT NULL);
+                 CREATE TABLE notes (id INTEGER PRIMARY KEY, mid INTEGER NOT NULL, tags TEXT NOT NULL, flds TEXT NOT NULL);",
+            )
+            .expect("schema");
+            anki.execute("INSERT INTO fields VALUES (99, 0, 'Word'), (99, 1, 'IPA'), (99, 2, 'Vietnamese'), (99, 3, 'Sound')", [])
+                .expect("insert fields");
+            anki.execute(
+                "INSERT INTO notes (id, mid, tags, flds) VALUES (1, 99, ' ielts  c1 ', ?1)",
+                ["ephemeral\x1f/ɪˈfem.ər.əl/\x1fngắn ngủi\x1f[sound:eph.mp3]"],
+            )
+            .expect("insert note");
+        }
+        let db_bytes = fs::read(&anki_tmp).expect("read db");
+        let _ = fs::remove_file(&anki_tmp);
+
+        let zstd_db = wrap_zstd_raw_frame(&db_bytes);
+        let mut pb_media = Vec::new();
+        pb_media.extend_from_slice(&[0x0a, 9, 0x0a, 7]);
+        pb_media.extend_from_slice(b"eph.mp3");
+        let zstd_media_manifest = wrap_zstd_raw_frame(&pb_media);
+        let fake_mp3 = b"ID3-anki21b-mp3";
+        let zstd_mp3 = wrap_zstd_raw_frame(fake_mp3);
+
+        let mut zip_buf = Cursor::new(Vec::new());
+        {
+            let mut zip = zip::ZipWriter::new(&mut zip_buf);
+            let opts = zip::write::SimpleFileOptions::default();
+            zip.start_file("collection.anki21b", opts)
+                .expect("start db");
+            zip.write_all(&zstd_db).expect("write zstd db");
+            zip.start_file("media", opts).expect("start media");
+            zip.write_all(&zstd_media_manifest)
+                .expect("write zstd media");
+            zip.start_file("0", opts).expect("start 0");
+            zip.write_all(&zstd_mp3).expect("write zstd mp3");
+            zip.finish().expect("finish zip");
+        }
+
+        let mut conn = open_in_memory_for_test();
+        let report = import_apkg_bytes(&mut conn, "Anki 23+", zip_buf.get_ref(), Some(&media_dir))
+            .expect("import anki21b");
+        assert_eq!(report.imported, 1);
+        assert_eq!(report.skipped, 0);
+
+        let notes = note_repo::list_notes_by_deck(&conn, &report.deck_id).expect("list notes");
+        assert_eq!(notes.len(), 1);
+        assert_eq!(notes[0].word, "ephemeral");
+        assert_eq!(notes[0].ipa.as_deref(), Some("/ɪˈfem.ər.əl/"));
+        assert_eq!(notes[0].meaning, "ngắn ngủi");
+        assert_eq!(notes[0].tags, vec!["ielts", "c1"]);
+        let audio_file = notes[0].audio_path.as_deref().expect("audio extracted");
+        assert_eq!(
+            fs::read(media_dir.join(audio_file)).expect("read mp3"),
+            fake_mp3
+        );
+
+        let _ = fs::remove_dir_all(&media_dir);
     }
 }
