@@ -1531,8 +1531,8 @@
           <p class="text-xs leading-relaxed text-ink">
             V-Learning is a cross-platform language acquisition workspace built around the
             <strong>FSRS</strong> spaced repetition algorithm, an offline SQLite FTS5 dictionary, a multi-source
-            Smart Reader (PDF, EPUB, Web Articles, YouTube transcripts, SRT/VTT), Dictation & Shadowing
-            tools, AI sentence practice, and reflex mini-games.
+            Immersion (PDF, EPUB, Web Articles, YouTube transcripts, SRT/VTT), Dictation & Shadowing tools,
+            AI sentence practice, and reflex mini-games.
           </p>
 
           <div class="rounded-xl border border-line-subtle bg-subtle p-4 text-xs">
