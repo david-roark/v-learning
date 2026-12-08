@@ -1,6 +1,6 @@
 <script lang="ts">
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { ChevronLeft, ChevronRight, ExternalLink, Repeat } from "@lucide/svelte";
+  import { ChevronLeft, ChevronRight, ExternalLink, Play, Repeat, Trash2 } from "@lucide/svelte";
   import { onDestroy, onMount } from "svelte";
   import ShadowingBar from "$lib/features/shadowing/ShadowingBar.svelte";
   import { t } from "$lib/shared/i18n/i18n.svelte";
@@ -26,9 +26,16 @@
   let autoFollow = $state(true);
   let loopSentence = $state(false);
   let loopTargetIndex = $state<number | null>(null);
+  let abStartSec = $state<number | null>(null);
+  let abEndSec = $state<number | null>(null);
+  let abLoopActive = $state(false);
   let lastLoopSeekAt = 0;
   let playbackRate = $state<0.75 | 1 | 1.25>(1);
   let rowEls: Array<HTMLDivElement | null> = [];
+
+  const hasValidAbRange = $derived(
+    abStartSec !== null && abEndSec !== null && abEndSec > abStartSec + 0.3,
+  );
 
   const embedSrc = $derived.by(() => {
     const base = `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&rel=0&playsinline=1`;
@@ -52,6 +59,9 @@
   });
 
   const activeDurationMs = $derived.by(() => {
+    if (hasValidAbRange && abStartSec !== null && abEndSec !== null) {
+      return Math.max(800, Math.min(18000, Math.round((abEndSec - abStartSec) * 1000)));
+    }
     const idx = loopSentence && loopTargetIndex !== null ? loopTargetIndex : activeIndex;
     if (idx < 0 || transcript.length === 0) return 2200;
     const cur = transcript[idx];
@@ -76,6 +86,16 @@
   });
 
   $effect(() => {
+    if (abLoopActive && hasValidAbRange && abStartSec !== null && abEndSec !== null) {
+      const now = Date.now();
+      if (currentTime >= abEndSec - 0.08 && now - lastLoopSeekAt > 600) {
+        lastLoopSeekAt = now;
+        currentTime = abStartSec;
+        sendCommand("seekTo", [abStartSec, true]);
+        sendCommand("playVideo");
+      }
+      return;
+    }
     if (!loopSentence || transcript.length === 0) return;
     const idx = loopTargetIndex ?? (activeIndex >= 0 ? activeIndex : 0);
     const current = transcript[idx];
@@ -90,6 +110,29 @@
       sendCommand("playVideo");
     }
   });
+
+  function setAbStart() {
+    const tSec = Math.max(0, Number(currentTime.toFixed(1)));
+    abStartSec = tSec;
+    if (abEndSec !== null && abEndSec <= tSec + 0.3) {
+      abEndSec = null;
+      abLoopActive = false;
+    }
+  }
+
+  function setAbEnd() {
+    const tSec = Math.max(0.5, Number(currentTime.toFixed(1)));
+    if (abStartSec === null || tSec <= abStartSec + 0.3) {
+      abStartSec = Math.max(0, Number((tSec - 3).toFixed(1)));
+    }
+    abEndSec = tSec;
+  }
+
+  function clearAbRange() {
+    abStartSec = null;
+    abEndSec = null;
+    abLoopActive = false;
+  }
 
   function toggleLoopSentence() {
     loopSentence = !loopSentence;
@@ -132,6 +175,10 @@
   }
 
   function playActiveSegment() {
+    if (hasValidAbRange && abStartSec !== null) {
+      jumpTo(abStartSec);
+      return;
+    }
     const idx = loopSentence && loopTargetIndex !== null ? loopTargetIndex : activeIndex;
     if (idx >= 0 && transcript[idx]) {
       jumpTo(transcript[idx].startSec, idx);
@@ -340,16 +387,110 @@
 
     <div bind:this={transcriptScrollEl} class="relative flex-1 overflow-y-auto p-3 sm:p-4">
       {#if transcript.length === 0}
-        <div class="flex flex-col items-center justify-center gap-2 py-8 text-center">
-          <p class="text-xs text-muted">{t("reader.noSubtitles")}</p>
-          <button
-            type="button"
-            onclick={openExternalYoutube}
-            class="inline-flex items-center gap-1.5 rounded-xl border border-line bg-subtle px-3 py-1.5 text-xs font-semibold text-ink hover:text-primary"
+        <div class="space-y-4">
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2.5 text-[11px] text-muted"
           >
-            <ExternalLink class="h-3.5 w-3.5" />
-            {t("reader.openOnYoutube")}
-          </button>
+            <span class="font-mono font-semibold text-primary">{formatTime(currentTime)}</span>
+            <div class="flex items-center gap-1.5">
+              <div class="flex rounded-lg border border-line bg-subtle p-0.5">
+                {#each [0.75, 1, 1.25] as const as spd (spd)}
+                  <button
+                    type="button"
+                    onclick={() => setSpeed(spd)}
+                    class="rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold transition {playbackRate ===
+                    spd
+                      ? 'bg-primary text-primary-fg'
+                      : 'text-muted hover:text-ink'}"
+                  >
+                    {spd}x
+                  </button>
+                {/each}
+              </div>
+              <button
+                type="button"
+                onclick={openExternalYoutube}
+                title={t("reader.openOnYoutube")}
+                class="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-2 py-1 text-[11px] font-semibold text-muted hover:text-primary"
+              >
+                <ExternalLink class="h-3 w-3" />
+                {t("reader.openOnYoutube")}
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-3 rounded-2xl border border-line-subtle bg-subtle/50 p-3.5">
+            <div>
+              <h4 class="text-xs font-bold text-ink">{t("reader.abTitle")}</h4>
+              <p class="mt-0.5 text-[11px] leading-relaxed text-muted">{t("reader.abHint")}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick={setAbStart}
+                class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition {abStartSec !==
+                null
+                  ? 'border-primary/40 bg-primary-soft text-primary'
+                  : 'border-line bg-surface text-ink hover:border-primary/40'}"
+              >
+                <span>{t("reader.setA")}</span>
+                {#if abStartSec !== null}
+                  <span class="font-mono text-[11px]">{formatTime(abStartSec)}</span>
+                {/if}
+              </button>
+
+              <button
+                type="button"
+                onclick={setAbEnd}
+                class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition {abEndSec !==
+                null
+                  ? 'border-teal/40 bg-teal-soft text-teal'
+                  : 'border-line bg-surface text-ink hover:border-teal/40'}"
+              >
+                <span>{t("reader.setB")}</span>
+                {#if abEndSec !== null}
+                  <span class="font-mono text-[11px]">{formatTime(abEndSec)}</span>
+                {/if}
+              </button>
+
+              {#if hasValidAbRange}
+                <button
+                  type="button"
+                  onclick={playActiveSegment}
+                  class="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover"
+                >
+                  <Play class="h-3 w-3" />
+                  {t("reader.playAb")}
+                </button>
+
+                <button
+                  type="button"
+                  onclick={() => {
+                    abLoopActive = !abLoopActive;
+                    if (abLoopActive) playActiveSegment();
+                  }}
+                  class="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition {abLoopActive
+                    ? 'border-primary/40 bg-primary-soft text-primary'
+                    : 'border-line bg-surface text-muted hover:text-ink'}"
+                >
+                  <Repeat class="h-3 w-3" />
+                  {t("reader.loopAb")}
+                </button>
+
+                <button
+                  type="button"
+                  onclick={clearAbRange}
+                  title={t("reader.clearAb")}
+                  class="inline-flex items-center gap-1 rounded-xl border border-line bg-surface px-2 py-1.5 text-xs text-muted hover:bg-coral-soft hover:text-coral"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              {/if}
+            </div>
+          </div>
+
+          <p class="text-[11px] text-muted">{t("reader.noSubtitles")}</p>
         </div>
       {:else}
         <div
