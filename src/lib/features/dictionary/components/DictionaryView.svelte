@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import {
     BookA,
     Database,
     Download,
+    ExternalLink,
     Globe,
     Plus,
+    RefreshCw,
     Search,
     Trash2,
     Upload,
@@ -22,14 +25,18 @@
   interface Props {
     decks: DeckWithStats[];
     onCardAdded: () => void;
+    openPackSignal?: number;
+    onPackChanged?: (info: DictPackInfo) => void;
   }
 
-  let { decks, onCardAdded }: Props = $props();
+  let { decks, onCardAdded, openPackSignal = 0, onPackChanged }: Props = $props();
 
   let query = $state("");
   let entries = $state<DictionaryEntry[]>([]);
   let packInfo = $state<DictPackInfo | null>(null);
+  const DICT_RELEASES_URL = "https://github.com/david-roark/v-learning/releases";
   let installingDbPack = $state(false);
+  let downloadingDbPack = $state(false);
   let installProgress = $state(0);
   let totalCount = $state(0);
   let selectedDeckId = $state("");
@@ -127,6 +134,7 @@
       packInfo = await dictionaryApi.installPackFile(file, (pct) => {
         installProgress = pct;
       });
+      onPackChanged?.(packInfo);
       toast.success(
         `Đã cài đặt gói từ điển "${packInfo.profile ?? "offline"}" (${packInfo.wordCount.toLocaleString()} từ, ${packInfo.formCount.toLocaleString()} biến thể).`,
       );
@@ -140,11 +148,37 @@
     }
   }
 
+  async function handleDownloadLatestPack() {
+    if (downloadingDbPack || installingDbPack) return;
+    downloadingDbPack = true;
+    try {
+      packInfo = await dictionaryApi.downloadLatestPack("modern");
+      onPackChanged?.(packInfo);
+      toast.success(
+        `Đã tải & cập nhật gói từ điển "${packInfo.profile ?? "modern"}" (${packInfo.wordCount.toLocaleString()} từ, v${packInfo.schemaVersion ?? "2"}).`,
+      );
+      await loadList();
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      downloadingDbPack = false;
+    }
+  }
+
+  async function handleOpenReleases() {
+    try {
+      await openUrl(DICT_RELEASES_URL);
+    } catch {
+      window.open(DICT_RELEASES_URL, "_blank", "noopener,noreferrer");
+    }
+  }
+
   async function handleRemoveDbPack() {
     installingDbPack = true;
     try {
       await dictionaryApi.removePack();
       packInfo = await dictionaryApi.getPackInfo();
+      onPackChanged?.(packInfo);
       toast.info("Đã gỡ gói từ điển dict.db.");
       await loadList();
     } catch (err) {
@@ -157,6 +191,12 @@
   onMount(async () => {
     packInfo = await dictionaryApi.getPackInfo();
     await loadList();
+  });
+
+  $effect(() => {
+    if (openPackSignal > 0) {
+      showImport = true;
+    }
   });
 </script>
 
@@ -209,15 +249,48 @@
               <span class="rounded bg-teal-soft px-1.5 py-0.5 text-[10px] font-semibold text-teal">
                 {t("dictionary.packInstalled", { profile: packInfo.profile ?? "custom" })}
               </span>
+              {#if packInfo.needsV2Upgrade}
+                <span
+                  class="rounded bg-amber-soft px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber"
+                >
+                  v{packInfo.schemaVersion ?? "1"} → v2
+                </span>
+              {:else}
+                <span
+                  class="rounded bg-primary-soft px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary"
+                >
+                  v{packInfo.schemaVersion ?? "2"}
+                </span>
+              {/if}
             {:else}
               <span class="rounded bg-subtle px-1.5 py-0.5 text-[10px] text-muted">
                 {t("dictionary.packNotInstalled")}
               </span>
             {/if}
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={downloadingDbPack || installingDbPack}
+              onclick={handleDownloadLatestPack}
+              class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+            >
+              <RefreshCw class="h-3.5 w-3.5 {downloadingDbPack ? 'animate-spin' : ''}" />
+              {downloadingDbPack
+                ? t("dictionary.packDownloading")
+                : t("dictionary.packDownloadLatest")}
+            </button>
+            <button
+              type="button"
+              onclick={handleOpenReleases}
+              class="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-primary/40 hover:text-primary"
+            >
+              <ExternalLink class="h-3.5 w-3.5" />
+              {t("dictionary.packOpenReleases")}
+            </button>
             <label
-              class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-fg hover:bg-primary-hover {installingDbPack
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:border-primary/40 {installingDbPack ||
+              downloadingDbPack
                 ? 'pointer-events-none opacity-50'
                 : ''}"
             >
@@ -228,7 +301,7 @@
               <input
                 type="file"
                 accept=".db,.sqlite,.sqlite3"
-                disabled={installingDbPack}
+                disabled={installingDbPack || downloadingDbPack}
                 onchange={handleInstallDbPack}
                 class="hidden"
               />
@@ -236,7 +309,7 @@
             {#if packInfo?.installed}
               <button
                 type="button"
-                disabled={installingDbPack}
+                disabled={installingDbPack || downloadingDbPack}
                 onclick={handleRemoveDbPack}
                 class="inline-flex items-center gap-1 rounded-lg border border-coral/30 bg-coral-soft px-2.5 py-1.5 text-xs font-semibold text-coral hover:opacity-90 disabled:opacity-50"
               >

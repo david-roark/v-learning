@@ -32,6 +32,8 @@ export const dictionaryApi = {
     return invokeCmd<DictPackInfo>("finish_dict_pack_install");
   },
   removePack: () => invokeCmd<void>("remove_dict_pack"),
+  downloadLatestPack: (profile: "modern" | "full" = "modern") =>
+    invokeCmd<DictPackInfo>("download_latest_dict_pack", { profile }),
   listStarterPresets: () => invokeCmd<StarterDeckPreset[]>("list_starter_deck_presets"),
   createStarterDeck: (presetId: string, deckName: string, limit = 100) =>
     invokeCmd<ApkgImportReport>("create_starter_deck", { presetId, deckName, limit }),

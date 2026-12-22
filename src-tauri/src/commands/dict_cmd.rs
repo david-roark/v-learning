@@ -1,10 +1,49 @@
+use std::fs::{self, File};
+use std::io::Write;
+
+use ruzstd::StreamingDecoder;
+use serde::Deserialize;
 use tauri::{AppHandle, Manager, State};
 
 use crate::db::dict_pack_repo::{self, DictPackInfo, DictPackState};
 use crate::db::{DbState, dict_repo};
 use crate::dictionary;
 use crate::error::{AppError, AppResult};
+use crate::http;
 use crate::models::{ApkgImportReport, DictionaryEntry, StarterDeckPreset};
+
+const GITHUB_RELEASES_URL: &str =
+    "https://api.github.com/repos/david-roark/v-learning/releases?per_page=20";
+
+#[derive(Debug, Deserialize)]
+struct ReleaseAsset {
+    name: String,
+    browser_download_url: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReleaseItem {
+    #[serde(default)]
+    draft: bool,
+    assets: Vec<ReleaseAsset>,
+}
+
+fn find_dict_pack_asset(releases: &[ReleaseItem], profile: &str) -> Option<(String, String)> {
+    let target_zst = format!("dict-{profile}.db.zst");
+    let target_db = format!("dict-{profile}.db");
+    for rel in releases {
+        if rel.draft {
+            continue;
+        }
+        if let Some(asset) = rel.assets.iter().find(|a| a.name == target_zst) {
+            return Some((asset.name.clone(), asset.browser_download_url.clone()));
+        }
+        if let Some(asset) = rel.assets.iter().find(|a| a.name == target_db) {
+            return Some((asset.name.clone(), asset.browser_download_url.clone()));
+        }
+    }
+    None
+}
 
 #[tauri::command]
 pub async fn lookup_word(
@@ -206,7 +245,7 @@ pub fn create_starter_deck(
         .map_err(|_| AppError::Internal("Dictionary pack lock poisoned".into()))?;
     let pack_conn = pack_guard.as_ref().ok_or_else(|| {
         AppError::Validation(
-            "Hãy cài đặt gói từ điển offline (dict.db) trong Cài đặt trước.".into(),
+            "Hãy cài đặt gói từ điển offline (dict.db) trong mục Từ điển trước.".into(),
         )
     })?;
     dict_pack_repo::generate_starter_deck(
@@ -216,4 +255,158 @@ pub fn create_starter_deck(
         &deck_name,
         limit.unwrap_or(100),
     )
+}
+
+#[tauri::command]
+pub async fn download_latest_dict_pack(
+    app: AppHandle,
+    db: State<'_, DbState>,
+    dict_pack: State<'_, DictPackState>,
+    profile: Option<String>,
+) -> AppResult<DictPackInfo> {
+    let selected_profile = match profile.as_deref() {
+        Some("full") => "full",
+        _ => "modern",
+    };
+
+    let app_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    fs::create_dir_all(&app_dir).map_err(|e| AppError::Internal(e.to_string()))?;
+
+    let client = http::build_client(180)?;
+    let ua = format!("V-Learning/{}", env!("CARGO_PKG_VERSION"));
+    let resp = client
+        .get(GITHUB_RELEASES_URL)
+        .header("User-Agent", &ua)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(format!("Không thể kết nối GitHub Releases: {e}")))?;
+
+    if !resp.status().is_success() {
+        return Err(AppError::Internal(format!(
+            "GitHub API trả về mã {}",
+            resp.status()
+        )));
+    }
+
+    let releases = resp
+        .json::<Vec<ReleaseItem>>()
+        .await
+        .map_err(|e| AppError::Internal(format!("Dữ liệu releases không hợp lệ: {e}")))?;
+
+    let Some((asset_name, download_url)) = find_dict_pack_asset(&releases, selected_profile) else {
+        return Err(AppError::Validation(format!(
+            "Chưa tìm thấy gói từ điển dict-{selected_profile}.db(.zst) trên GitHub Releases."
+        )));
+    };
+
+    let mut asset_resp = client
+        .get(&download_url)
+        .header("User-Agent", &ua)
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(format!("Không thể tải gói từ điển: {e}")))?;
+
+    if !asset_resp.status().is_success() {
+        return Err(AppError::Internal(format!(
+            "Tải gói từ điển thất bại (HTTP {})",
+            asset_resp.status()
+        )));
+    }
+
+    let pack_path = app_dir.join("dict.db");
+    let tmp_db_path = pack_path.with_extension("db.tmp");
+    let is_zst = asset_name.ends_with(".zst");
+    let dl_path = if is_zst {
+        app_dir.join("dict.download.zst.tmp")
+    } else {
+        tmp_db_path.clone()
+    };
+
+    {
+        let mut out = File::create(&dl_path).map_err(|e| AppError::Internal(e.to_string()))?;
+        while let Some(chunk) = asset_resp
+            .chunk()
+            .await
+            .map_err(|e| AppError::Internal(format!("Lỗi khi tải gói từ điển: {e}")))?
+        {
+            out.write_all(&chunk)
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+        }
+        out.flush().map_err(|e| AppError::Internal(e.to_string()))?;
+    }
+
+    if is_zst {
+        let decomp_res = (|| -> AppResult<()> {
+            let zst_file = File::open(&dl_path).map_err(|e| AppError::Internal(e.to_string()))?;
+            let mut decoder = StreamingDecoder::new(zst_file).map_err(|e| {
+                AppError::Validation(format!("Không thể giải nén gói .db.zst: {e}"))
+            })?;
+            let mut db_out =
+                File::create(&tmp_db_path).map_err(|e| AppError::Internal(e.to_string()))?;
+            std::io::copy(&mut decoder, &mut db_out)
+                .map_err(|e| AppError::Validation(format!("Lỗi giải nén dict.db.zst: {e}")))?;
+            Ok(())
+        })();
+        let _ = fs::remove_file(&dl_path);
+        if let Err(err) = decomp_res {
+            let _ = fs::remove_file(&tmp_db_path);
+            return Err(err);
+        }
+    }
+
+    let info = dict_pack_repo::finish_pack_install(&dict_pack, &pack_path)?;
+    if let Ok(conn) = db.0.lock() {
+        let _ = conn.execute(
+            "DELETE FROM dictionary_entries WHERE source IN ('anhviet109k', 'ipa-dict', 'fvdp', 'ipa-tsv')",
+            [],
+        );
+    }
+    Ok(info)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn find_dict_pack_asset_skips_drafts_and_prefers_zst() {
+        let releases = vec![
+            ReleaseItem {
+                draft: true,
+                assets: vec![ReleaseAsset {
+                    name: "dict-modern.db.zst".into(),
+                    browser_download_url: "https://example.com/draft.zst".into(),
+                }],
+            },
+            ReleaseItem {
+                draft: false,
+                assets: vec![ReleaseAsset {
+                    name: "V-Learning_0.3.0.AppImage".into(),
+                    browser_download_url: "https://example.com/app.AppImage".into(),
+                }],
+            },
+            ReleaseItem {
+                draft: false,
+                assets: vec![
+                    ReleaseAsset {
+                        name: "dict-modern.db".into(),
+                        browser_download_url: "https://example.com/modern.db".into(),
+                    },
+                    ReleaseAsset {
+                        name: "dict-modern.db.zst".into(),
+                        browser_download_url: "https://example.com/modern.db.zst".into(),
+                    },
+                ],
+            },
+        ];
+
+        let found = find_dict_pack_asset(&releases, "modern").expect("found modern");
+        assert_eq!(found.0, "dict-modern.db.zst");
+        assert_eq!(found.1, "https://example.com/modern.db.zst");
+        assert!(find_dict_pack_asset(&releases, "full").is_none());
+    }
 }

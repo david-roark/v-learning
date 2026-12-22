@@ -44,6 +44,13 @@
   let availableUpdate = $state<AppUpdateInfo | null>(null);
   let showDictV2Notice = $state(false);
   let showStarterModal = $state(false);
+  let openDictPackSignal = $state(0);
+
+  function openDictPackManager() {
+    showDictV2Notice = false;
+    selectTab("dictionary");
+    openDictPackSignal += 1;
+  }
 
   let showDeckModal = $state(false);
   let editingDeck = $state<DeckWithStats | null>(null);
@@ -316,13 +323,10 @@
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  onclick={() => {
-                    showDictV2Notice = false;
-                    selectTab("settings");
-                  }}
+                  onclick={openDictPackManager}
                   class="rounded-xl bg-amber px-3 py-1.5 font-semibold text-white transition hover:opacity-90"
                 >
-                  {t("dict.openSettings")}
+                  {t("dict.openPackManager")}
                 </button>
                 <button
                   type="button"
@@ -433,7 +437,14 @@
               </div>
             {/if}
           {:else if activeTab === "dictionary"}
-            <DictionaryView {decks} onCardAdded={refreshDashboard} />
+            <DictionaryView
+              {decks}
+              onCardAdded={refreshDashboard}
+              openPackSignal={openDictPackSignal}
+              onPackChanged={(info) => {
+                showDictV2Notice = info.installed && Boolean(info.needsV2Upgrade);
+              }}
+            />
           {:else if activeTab === "analytics"}
             <AnalyticsView {decks} />
           {:else if activeTab === "games"}
@@ -543,7 +554,7 @@
 {#if showStarterModal}
   <StarterDecksModal
     onCreated={refreshDashboard}
-    onOpenSettings={() => selectTab("settings")}
+    onOpenDictPack={openDictPackManager}
     onClose={() => (showStarterModal = false)}
   />
 {/if}

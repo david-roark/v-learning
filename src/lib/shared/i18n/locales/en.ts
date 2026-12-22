@@ -400,6 +400,9 @@ export const en: Record<TranslationKey, string> = {
   "dictionary.packInstalled": "Installed ({profile})",
   "dictionary.packNotInstalled": "Not installed",
   "dictionary.packInstallBtn": "Install .db Pack",
+  "dictionary.packDownloadLatest": "Download latest",
+  "dictionary.packDownloading": "Downloading & installing...",
+  "dictionary.packOpenReleases": "Releases page",
   "dictionary.packInstalling": "Installing ({pct}%)...",
   "dictionary.packRemove": "Remove",
   "dictionary.packStats": "{words} headwords · {senses} senses · {forms} inflected forms",
@@ -627,8 +630,8 @@ export const en: Record<TranslationKey, string> = {
   "app.updateCheckFailed": "Could not check for updates right now.",
   "dict.v2UpdateTitle": "New Dictionary Pack (v2) with CEFR & Goals available",
   "dict.v2UpdateDesc":
-    "Update your local dict.db in Settings to unlock A1–C1 level badges, IELTS/TOEIC/Business tags, and Starter Packs.",
-  "dict.openSettings": "Open Settings",
+    "Update your local dict.db in Dictionary → Import to unlock A1–C1 level badges, IELTS/TOEIC/Business tags, and Starter Packs.",
+  "dict.openPackManager": "Open Dictionary Pack",
   "decks.starterPacks": "Starter Packs",
   "starter.title": "Starter Packs (Level & Goal)",
   "starter.subtitle":
@@ -641,7 +644,7 @@ export const en: Record<TranslationKey, string> = {
   "starter.creating": "Creating...",
   "starter.createdToast": 'Created "{name}" with {count} cards.',
   "starter.needDictV2":
-    "Requires Offline Dictionary Pack v2 (with CEFR & Goal classification). Please install or update dict.db in Settings.",
+    "Requires Offline Dictionary Pack v2 (with CEFR & Goal classification). Please install or update dict.db in Dictionary → Import.",
   "starter.preset.level:A1": "A1 · Beginner Core",
   "starter.preset.level:A2": "A2 · Elementary",
   "starter.preset.level:B1": "B1 · Intermediate",

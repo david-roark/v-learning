@@ -155,7 +155,11 @@ test("compareProsody and analyzeSoloPitch handle too-short and silent inputs saf
 
 test("compareProsody returns great_match for identical signals", () => {
   const sr = 16000;
-  const sig = synthesizeHarmonicSignal(sr, 0.9, (t, d) => 150 * (1 + 0.3 * Math.sin((Math.PI * t) / d)));
+  const sig = synthesizeHarmonicSignal(
+    sr,
+    0.9,
+    (t, d) => 150 * (1 + 0.3 * Math.sin((Math.PI * t) / d)),
+  );
   const res = compareProsody(sig, sr, sig, sr);
   assert.ok(res !== null);
   assert.ok(res.overallScore >= 95, `Expected overallScore >= 95, got ${res.overallScore}`);
@@ -175,7 +179,11 @@ test("compareProsody flags end_falling_missing and pace_too_slow", () => {
 
 test("compareProsody flags pitch_too_flat when user intonation is monotone", () => {
   const sr = 16000;
-  const expressive = synthesizeHarmonicSignal(sr, 1.0, (t, d) => 150 * (1 + 0.45 * Math.sin((2 * Math.PI * t) / d)));
+  const expressive = synthesizeHarmonicSignal(
+    sr,
+    1.0,
+    (t, d) => 150 * (1 + 0.45 * Math.sin((2 * Math.PI * t) / d)),
+  );
   const monotone = synthesizeHarmonicSignal(sr, 1.0, () => 150);
   const res = compareProsody(expressive, sr, monotone, sr);
   assert.ok(res !== null);

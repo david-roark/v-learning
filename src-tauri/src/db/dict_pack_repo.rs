@@ -429,7 +429,7 @@ pub fn generate_starter_deck(
 ) -> AppResult<ApkgImportReport> {
     if !has_classification_columns(pack_conn) {
         return Err(AppError::Validation(
-            "Gói từ điển hiện tại là bản cũ (v1). Hãy cập nhật dict.db v2 trong Cài đặt để tạo bộ thẻ theo trình độ/mục tiêu.".into(),
+            "Gói từ điển hiện tại là bản cũ (v1). Hãy cập nhật dict.db v2 trong mục Từ điển để tạo bộ thẻ theo trình độ/mục tiêu.".into(),
         ));
     }
 

@@ -8,11 +8,11 @@
 
   interface Props {
     onCreated: () => void;
-    onOpenSettings: () => void;
+    onOpenDictPack: () => void;
     onClose: () => void;
   }
 
-  let { onCreated, onOpenSettings, onClose }: Props = $props();
+  let { onCreated, onOpenDictPack, onClose }: Props = $props();
 
   let loading = $state(true);
   let creatingId = $state<string | null>(null);
@@ -114,11 +114,11 @@
             type="button"
             onclick={() => {
               onClose();
-              onOpenSettings();
+              onOpenDictPack();
             }}
             class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-fg hover:bg-primary-hover"
           >
-            {t("dict.openSettings")}
+            {t("dict.openPackManager")}
           </button>
         </div>
       {:else}

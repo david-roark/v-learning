@@ -396,6 +396,9 @@ export const vi = {
   "dictionary.packInstalled": "Đã cài ({profile})",
   "dictionary.packNotInstalled": "Chưa cài",
   "dictionary.packInstallBtn": "Cài từ file .db",
+  "dictionary.packDownloadLatest": "Tải & cập nhật mới nhất",
+  "dictionary.packDownloading": "Đang tải & giải nén...",
+  "dictionary.packOpenReleases": "Trang Releases",
   "dictionary.packInstalling": "Đang cài ({pct}%)...",
   "dictionary.packRemove": "Gỡ",
   "dictionary.packStats": "{words} từ gốc · {senses} nghĩa · {forms} biến thể hình thái",
@@ -622,8 +625,8 @@ export const vi = {
   "app.updateCheckFailed": "Không thể kiểm tra cập nhật lúc này.",
   "dict.v2UpdateTitle": "Đã có gói từ điển mới (v2) hỗ trợ phân loại CEFR & Mục tiêu",
   "dict.v2UpdateDesc":
-    "Hãy cập nhật lại dict.db trong Cài đặt để hiện nhãn A1–C1, tag IELTS/TOEIC/Business và dùng Kho bộ thẻ mẫu.",
-  "dict.openSettings": "Mở Cài đặt",
+    "Hãy cập nhật lại dict.db trong mục Từ điển → Nhập dữ liệu để hiện nhãn A1–C1, tag IELTS/TOEIC/Business và dùng Kho bộ thẻ mẫu.",
+  "dict.openPackManager": "Mở gói từ điển",
   "decks.starterPacks": "Kho bộ thẻ mẫu",
   "starter.title": "Kho bộ thẻ theo Trình độ & Mục tiêu",
   "starter.subtitle":
@@ -636,7 +639,7 @@ export const vi = {
   "starter.creating": "Đang tạo...",
   "starter.createdToast": 'Đã tạo "{name}" gồm {count} thẻ mới.',
   "starter.needDictV2":
-    "Cần gói từ điển offline v2 (có phân loại CEFR & Mục tiêu). Vui lòng cài hoặc cập nhật dict.db trong Cài đặt.",
+    "Cần gói từ điển offline v2 (có phân loại CEFR & Mục tiêu). Vui lòng cài hoặc cập nhật dict.db trong mục Từ điển → Nhập dữ liệu.",
   "starter.preset.level:A1": "A1 · Nền tảng cơ bản",
   "starter.preset.level:A2": "A2 · Sơ cấp",
   "starter.preset.level:B1": "B1 · Trung cấp",
