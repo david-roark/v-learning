@@ -32,12 +32,12 @@ DEFAULT_URLS = {
     ),
     "octanove_c1c2": (
         "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/"
-        "master/octanove-c1c2-vocabulary-profile-1.0.csv"
+        "master/octanove-vocabulary-profile-c1c2-1.0.csv"
     ),
     "ngsl": "https://www.newgeneralservicelist.com/s/NGSL_12_stats.csv",
     "nawl": "https://www.newgeneralservicelist.com/s/NAWL_10_stats.csv",
     "bsl": "https://www.newgeneralservicelist.com/s/BSL_120_stats.csv",
-    "tsl": "https://www.newgeneralservicelist.com/s/TSL_120_stats.csv",
+    "tsl": "https://www.newgeneralservicelist.com/s/TSL_12_stats.csv",
 }
 
 ATTRIBUTION_TEXT = (
