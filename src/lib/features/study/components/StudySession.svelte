@@ -19,7 +19,12 @@
   import MascotAvatar from "$lib/features/mascot/MascotAvatar.svelte";
   import { computeMascotStage, resolveMascotName } from "$lib/features/mascot/engine";
   import ShadowingBar from "$lib/features/shadowing/ShadowingBar.svelte";
-  import { playWordAudio, speakWithTts, type AudioSpeed } from "$lib/shared/audio";
+  import {
+    fetchSampleAudioBlob,
+    playWordAudio,
+    speakWithTts,
+    type AudioSpeed,
+  } from "$lib/shared/audio";
   import { t } from "$lib/shared/i18n/i18n.svelte";
   import { stripHtmlToText } from "$lib/shared/richText";
   import type {
@@ -531,6 +536,13 @@
         <ShadowingBar
           onPlaySample={() => speakText(plainSample || currentCard.note.word)}
           sampleText={plainSample || currentCard.note.word}
+          getSampleAudioBlob={() => {
+            if (!currentCard) return Promise.resolve(null);
+            const target = plainSample || currentCard.note.word;
+            const audioPath =
+              target === currentCard.note.word ? currentCard.note.audioPath : undefined;
+            return fetchSampleAudioBlob(target, audioPath);
+          }}
           onSpeedChange={(spd) => {
             audioSpeed = spd < 1 ? 0.8 : spd > 1 ? 1.2 : 1.0;
           }}

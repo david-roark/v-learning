@@ -274,6 +274,35 @@ export const en: Record<TranslationKey, string> = {
   "study.shadowingWaitingVoice": "Waiting for voice...",
   "study.shadowingVoiceDetected": "Voice detected",
   "study.shadowingSilenceStopping": "Finishing...",
+  "study.prosodyTitle": "Acoustic & Prosody Analysis (DTW · YIN · MFCC)",
+  "study.prosodyOverall": "Match {score}%",
+  "study.prosodyPitch": "Intonation (Pitch)",
+  "study.prosodyTiming": "Rhythm & Timing",
+  "study.prosodyTimbre": "Timbre (MFCC)",
+  "study.prosodySampleLegend": "Sample A",
+  "study.prosodyYoursLegend": "Yours B",
+  "study.prosodySoloTitle": "Your Pitch Contour (YIN)",
+  "study.prosodySoloHint": "Range: {range} st · Ending: {dir}",
+  "study.prosodyDirRising": "rising ↗",
+  "study.prosodyDirFalling": "falling ↘",
+  "study.prosodyDirFlat": "flat →",
+  "study.prosodyTip.great_match":
+    "Great alignment! Your pitch contour, timing, and timbre closely match the sample.",
+  "study.prosodyTip.end_rising_missing":
+    "The sample rises at the end, but your pitch stayed flat or dropped — lift the final word.",
+  "study.prosodyTip.end_falling_missing":
+    "The sample falls at the end — try dropping your pitch more naturally on the final syllable.",
+  "study.prosodyTip.pitch_too_flat":
+    "Your intonation range is flatter than the sample — exaggerate stressed syllables slightly.",
+  "study.prosodyTip.pace_too_fast":
+    "You finished noticeably faster than the sample — slow down and hold vowel sounds longer.",
+  "study.prosodyTip.pace_too_slow":
+    "Your delivery was slower than the sample — try connecting words smoothly to match the rhythm.",
+  "study.prosodyTip.timing_uneven":
+    "Some segments rushed or dragged compared to the sample — shadow along to lock onto the beat.",
+  "study.prosodyTip.timbre_segment_off":
+    "Pronunciation/timbre diverged most around {pct}% of the phrase (highlighted zone).",
+  "study.prosodyAnalyzing": "Analyzing pitch, timing & timbre...",
   "study.micError": "Cannot access microphone. Please check recording permissions.",
   "study.aiModalTitle": "AI Sentence Practice",
   "study.aiModalDesc": "Write 1–2 English sentences using the words you just reviewed:",

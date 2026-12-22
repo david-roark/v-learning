@@ -147,6 +147,41 @@ export async function playWordAudio(
 }
 
 /**
+ * Fetches the raw audio Blob for a sample word/sentence so acoustic analysis (DTW/Pitch/MFCC)
+ * can compare Sample (A) directly against the user's recording (B).
+ * Returns null when only OS/browser speech synthesis is available.
+ */
+export async function fetchSampleAudioBlob(
+  word: string,
+  audioPath?: string | null,
+): Promise<Blob | null> {
+  const localFile = audioPath?.trim();
+  if (localFile) {
+    try {
+      const bytes = await invokeCmd<number[]>("read_media_bytes", { filename: localFile });
+      if (bytes.length > 0) {
+        return new Blob([new Uint8Array(bytes)], { type: audioMimeFromFilename(localFile) });
+      }
+    } catch {
+      // Fall through to TTS cache/download
+    }
+  }
+
+  const target = word.trim();
+  if (!target) return null;
+
+  try {
+    const bytes = await invokeCmd<number[]>("fetch_audio", { word: target });
+    if (bytes.length > 0) {
+      return new Blob([new Uint8Array(bytes)], { type: "audio/mpeg" });
+    }
+  } catch {
+    // Offline without cached audio
+  }
+  return null;
+}
+
+/**
  * Optimizes an uploaded audio file for offline storage:
  * - Compact formats (<= 150 KB and not WAV) are kept as-is.
  * - Uncompressed WAV or large audio files are downmixed to mono and re-encoded at 32 kbps Opus/WebM.

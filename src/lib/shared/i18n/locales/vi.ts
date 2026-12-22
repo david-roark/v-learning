@@ -270,6 +270,35 @@ export const vi = {
   "study.shadowingWaitingVoice": "Đang chờ giọng nói...",
   "study.shadowingVoiceDetected": "Đang thu giọng nói",
   "study.shadowingSilenceStopping": "Đang kết thúc...",
+  "study.prosodyTitle": "Phân tích Ngữ điệu & Âm sắc (DTW · YIN · MFCC)",
+  "study.prosodyOverall": "Tương đồng {score}%",
+  "study.prosodyPitch": "Ngữ điệu (Pitch)",
+  "study.prosodyTiming": "Nhịp & Độ dài",
+  "study.prosodyTimbre": "Âm sắc (MFCC)",
+  "study.prosodySampleLegend": "Mẫu A",
+  "study.prosodyYoursLegend": "Giọng bạn B",
+  "study.prosodySoloTitle": "Đường ngữ điệu của bạn (YIN)",
+  "study.prosodySoloHint": "Biên độ: {range} bán cung · Cuối câu: {dir}",
+  "study.prosodyDirRising": "lên giọng ↗",
+  "study.prosodyDirFalling": "xuống giọng ↘",
+  "study.prosodyDirFlat": "ngang →",
+  "study.prosodyTip.great_match":
+    "Khớp rất tốt! Ngữ điệu, nhịp độ và âm sắc của bạn bám sát câu mẫu.",
+  "study.prosodyTip.end_rising_missing":
+    "Câu mẫu lên giọng ở cuối nhưng bạn đọc ngang/xuống — thử nâng cao độ âm tiết cuối.",
+  "study.prosodyTip.end_falling_missing":
+    "Câu mẫu hạ giọng ở cuối — thử hạ thấp cao độ tự nhiên hơn khi kết câu.",
+  "study.prosodyTip.pitch_too_flat":
+    "Ngữ điệu hơi phẳng so với mẫu — hãy nhấn mạnh độ cao ở các từ trọng âm.",
+  "study.prosodyTip.pace_too_fast":
+    "Bạn đọc nhanh hơn mẫu khá nhiều — thử nói chậm lại và ngân đủ nguyên âm.",
+  "study.prosodyTip.pace_too_slow":
+    "Nhịp của bạn chậm hơn mẫu — thử nối âm mượt hơn để bám đúng tiết tấu.",
+  "study.prosodyTip.timing_uneven":
+    "Một vài đoạn bị nhanh/chậm lệch nhịp so với mẫu — hãy nhại cùng audio để bắt nhịp.",
+  "study.prosodyTip.timbre_segment_off":
+    "Âm sắc/phát âm lệch rõ nhất quanh vị trí ~{pct}% của câu (vùng tô nổi bật).",
+  "study.prosodyAnalyzing": "Đang phân tích cao độ, nhịp & âm sắc...",
   "study.micError": "Không thể truy cập micro. Hãy kiểm tra quyền ghi âm.",
   "study.aiModalTitle": "Luyện đặt câu với AI",
   "study.aiModalDesc": "Hãy viết 1–2 câu tiếng Anh sử dụng các từ vừa ôn:",

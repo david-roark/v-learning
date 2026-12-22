@@ -28,12 +28,21 @@
     type PaceMetrics,
   } from "./audioUtils";
 
+  import {
+    analyzeSoloPitch,
+    compareProsody,
+    decodeBlobToPcm,
+    type ProsodyComparison,
+    type SoloPitchSummary,
+  } from "./prosodyAnalysis";
+
   interface Props {
     onPlaySample: () => void;
     onPauseSample?: () => void;
     sampleDurationMs?: number;
     sampleText?: string;
     onSpeedChange?: (speed: 0.75 | 1 | 1.25) => void;
+    getSampleAudioBlob?: () => Promise<Blob | null>;
   }
 
   interface ShadowTake {
@@ -44,6 +53,8 @@
     transcript: string;
     diff: DictationResult | null;
     pace: PaceMetrics | null;
+    prosody: ProsodyComparison | null;
+    soloPitch: SoloPitchSummary | null;
   }
 
   interface SpeechRecognitionResultItem {
@@ -83,6 +94,7 @@
     sampleDurationMs,
     sampleText = "",
     onSpeedChange,
+    getSampleAudioBlob,
   }: Props = $props();
 
   const SPEED_OPTIONS = [0.75, 1, 1.25] as const;
@@ -137,7 +149,95 @@
   let recordTimer: ReturnType<typeof setInterval> | null = null;
   let activePlayback: HTMLAudioElement | null = null;
   let pendingAutoCompare = false;
+  let analyzingProsody = $state(false);
+  let cachedSamplePcm: { key: string; pcm: Float32Array; sampleRate: number } | null = null;
   let destroyed = false;
+
+  const PITCH_SVG_W = 320;
+  const PITCH_SVG_H = 68;
+
+  function buildPitchSvgPath(
+    curve: Array<number | null>,
+    w = PITCH_SVG_W,
+    h = PITCH_SVG_H,
+  ): string {
+    if (curve.length < 2) return "";
+    const minSt = -8;
+    const maxSt = 8;
+    const padY = 6;
+    const usableH = h - padY * 2;
+    let d = "";
+    let penDown = false;
+    for (let i = 0; i < curve.length; i++) {
+      const val = curve[i];
+      if (val === null) {
+        penDown = false;
+        continue;
+      }
+      const clamped = Math.max(minSt, Math.min(maxSt, val));
+      const x = (i / (curve.length - 1)) * w;
+      const y = padY + (1 - (clamped - minSt) / (maxSt - minSt)) * usableH;
+      d += penDown ? ` L${x.toFixed(1)},${y.toFixed(1)}` : `M${x.toFixed(1)},${y.toFixed(1)}`;
+      penDown = true;
+    }
+    return d;
+  }
+
+  function scoreColorClass(score: number): string {
+    if (score >= 80) return "text-teal";
+    if (score >= 60) return "text-amber";
+    return "text-coral";
+  }
+
+  function scoreBgClass(score: number): string {
+    if (score >= 80) return "bg-teal";
+    if (score >= 60) return "bg-amber";
+    return "bg-coral";
+  }
+
+  async function runProsodyAnalysisForTake(takeId: number, userBlob: Blob) {
+    analyzingProsody = true;
+    try {
+      const userPcm = await decodeBlobToPcm(userBlob);
+      if (destroyed || !userPcm) return;
+
+      let prosody: ProsodyComparison | null = null;
+      let soloPitch: SoloPitchSummary | null = null;
+
+      if (getSampleAudioBlob) {
+        const cacheKey = sampleText.trim();
+        let samplePcm = cachedSamplePcm?.key === cacheKey ? cachedSamplePcm : null;
+        if (!samplePcm) {
+          const sampleBlob = await getSampleAudioBlob().catch(() => null);
+          if (sampleBlob) {
+            const decoded = await decodeBlobToPcm(sampleBlob);
+            if (decoded) {
+              samplePcm = { key: cacheKey, ...decoded };
+              cachedSamplePcm = samplePcm;
+            }
+          }
+        }
+        if (samplePcm && !destroyed) {
+          prosody = compareProsody(
+            samplePcm.pcm,
+            samplePcm.sampleRate,
+            userPcm.pcm,
+            userPcm.sampleRate,
+          );
+        }
+      }
+
+      if (!prosody && !destroyed) {
+        soloPitch = analyzeSoloPitch(userPcm.pcm, userPcm.sampleRate);
+      }
+
+      if (!destroyed && (prosody || soloPitch)) {
+        takes = takes.map((item) => (item.id === takeId ? { ...item, prosody, soloPitch } : item));
+      }
+    } finally {
+      if (!destroyed) analyzingProsody = false;
+    }
+  }
 
   const effectiveSampleMs = $derived(
     sampleDurationMs && sampleDurationMs > 0
@@ -354,6 +454,8 @@
       transcript: spoken,
       diff,
       pace,
+      prosody: null,
+      soloPitch: null,
     };
 
     const nextList = [newTake, ...takes];
@@ -363,6 +465,8 @@
     }
     takes = kept;
     selectedTakeId = newTake.id;
+
+    void runProsodyAnalysisForTake(newTake.id, blob);
 
     if (pendingAutoCompare) {
       pendingAutoCompare = false;
@@ -1024,6 +1128,210 @@
           </button>
         </div>
       </div>
+
+      <!-- Prosody & Acoustic Analysis (DTW · YIN Pitch · MFCC Timbre) -->
+      {#if analyzingProsody && !activeTake.prosody && !activeTake.soloPitch}
+        <p class="border-t border-line-subtle pt-2 text-[11px] text-muted">
+          {t("study.prosodyAnalyzing")}
+        </p>
+      {:else if activeTake.prosody}
+        {@const pr = activeTake.prosody}
+        {@const samplePath = buildPitchSvgPath(pr.samplePitchCurve)}
+        {@const userPath = buildPitchSvgPath(pr.userPitchCurve)}
+        <div class="space-y-2 border-t border-line-subtle pt-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="font-semibold text-ink">{t("study.prosodyTitle")}</span>
+            <span
+              class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold {pr.overallScore >= 80
+                ? 'bg-teal-soft text-teal'
+                : pr.overallScore >= 60
+                  ? 'bg-amber-soft text-amber'
+                  : 'bg-coral-soft text-coral'}"
+            >
+              {t("study.prosodyOverall", { score: pr.overallScore })}
+            </span>
+          </div>
+
+          <!-- 3-Axis Scores -->
+          <div class="grid grid-cols-3 gap-2 text-[10px]">
+            {#each [{ label: t("study.prosodyPitch"), val: pr.pitchScore }, { label: t("study.prosodyTiming"), val: pr.timingScore }, { label: t("study.prosodyTimbre"), val: pr.timbreScore }] as metric (metric.label)}
+              <div class="space-y-1 rounded-lg border border-line-subtle bg-surface px-2 py-1.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="truncate text-muted">{metric.label}</span>
+                  <span class="font-mono font-bold {scoreColorClass(metric.val)}">
+                    {metric.val}%
+                  </span>
+                </div>
+                <div class="h-1 w-full overflow-hidden rounded-full bg-subtle">
+                  <div
+                    class="h-full rounded-full transition-all duration-300 {scoreBgClass(
+                      metric.val,
+                    )}"
+                    style={`width: ${metric.val}%`}
+                  ></div>
+                </div>
+              </div>
+            {/each}
+          </div>
+
+          <!-- Dual-Line Pitch Contour Overlay (Semitone-normalized) -->
+          {#if samplePath || userPath}
+            <div class="space-y-1 rounded-lg border border-line-subtle bg-surface p-2">
+              <div class="flex items-center justify-end gap-3 text-[10px] text-muted">
+                <span class="inline-flex items-center gap-1">
+                  <span class="h-1.5 w-3 rounded-full bg-primary"></span>
+                  {t("study.prosodySampleLegend")}
+                  {#if pr.sampleMedianHz}
+                    <span class="font-mono opacity-75">({pr.sampleMedianHz}Hz)</span>
+                  {/if}
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="h-1.5 w-3 rounded-full bg-teal"></span>
+                  {t("study.prosodyYoursLegend")}
+                  {#if pr.userMedianHz}
+                    <span class="font-mono opacity-75">({pr.userMedianHz}Hz)</span>
+                  {/if}
+                </span>
+              </div>
+              <svg
+                viewBox={`0 0 ${PITCH_SVG_W} ${PITCH_SVG_H}`}
+                class="h-16 w-full overflow-visible"
+                aria-label={t("study.prosodyPitch")}
+              >
+                <!-- Baseline (0 semitone = speaker median F0) -->
+                <line
+                  x1="0"
+                  y1={PITCH_SVG_H / 2}
+                  x2={PITCH_SVG_W}
+                  y2={PITCH_SVG_H / 2}
+                  stroke="currentColor"
+                  stroke-dasharray="3 3"
+                  class="text-line"
+                  stroke-width="1"
+                />
+                <!-- Highlighted mismatch regions -->
+                {#each pr.mismatchRegions as reg, rIdx (rIdx)}
+                  <rect
+                    x={reg.startRatio * PITCH_SVG_W}
+                    y="0"
+                    width={(reg.endRatio - reg.startRatio) * PITCH_SVG_W}
+                    height={PITCH_SVG_H}
+                    rx="4"
+                    class={reg.kind === "pitch" ? "fill-amber/15" : "fill-coral/15"}
+                  />
+                {/each}
+                {#if samplePath}
+                  <path
+                    d={samplePath}
+                    fill="none"
+                    stroke="currentColor"
+                    class="text-primary"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                {/if}
+                {#if userPath}
+                  <path
+                    d={userPath}
+                    fill="none"
+                    stroke="currentColor"
+                    class="text-teal"
+                    stroke-width="2"
+                    stroke-dasharray="4 2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                {/if}
+              </svg>
+            </div>
+          {/if}
+
+          <!-- Actionable Coaching Tips -->
+          {#if pr.tips.length > 0}
+            <ul class="space-y-1 text-[11px] leading-snug text-ink/90">
+              {#each pr.tips as tip, tipIdx (tipIdx)}
+                <li class="flex items-start gap-1.5">
+                  <span
+                    class="mt-0.5 text-[10px] {tip.code === 'great_match'
+                      ? 'text-teal'
+                      : 'text-amber'}"
+                  >
+                    ●
+                  </span>
+                  <span>
+                    {#if tip.code === "great_match"}
+                      {t("study.prosodyTip.great_match")}
+                    {:else if tip.code === "end_rising_missing"}
+                      {t("study.prosodyTip.end_rising_missing")}
+                    {:else if tip.code === "end_falling_missing"}
+                      {t("study.prosodyTip.end_falling_missing")}
+                    {:else if tip.code === "pitch_too_flat"}
+                      {t("study.prosodyTip.pitch_too_flat")}
+                    {:else if tip.code === "pace_too_fast"}
+                      {t("study.prosodyTip.pace_too_fast")}
+                    {:else if tip.code === "pace_too_slow"}
+                      {t("study.prosodyTip.pace_too_slow")}
+                    {:else if tip.code === "timing_uneven"}
+                      {t("study.prosodyTip.timing_uneven")}
+                    {:else}
+                      {t("study.prosodyTip.timbre_segment_off", { pct: tip.positionPct ?? 50 })}
+                    {/if}
+                  </span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+      {:else if activeTake.soloPitch}
+        {@const sp = activeTake.soloPitch}
+        {@const soloPath = buildPitchSvgPath(sp.pitchCurve)}
+        <div class="space-y-1.5 border-t border-line-subtle pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+            <span class="font-semibold text-ink">{t("study.prosodySoloTitle")}</span>
+            <span class="text-muted">
+              {t("study.prosodySoloHint", {
+                range: sp.rangeSemitones,
+                dir:
+                  sp.endingDirection === "rising"
+                    ? t("study.prosodyDirRising")
+                    : sp.endingDirection === "falling"
+                      ? t("study.prosodyDirFalling")
+                      : t("study.prosodyDirFlat"),
+              })}
+            </span>
+          </div>
+          {#if soloPath}
+            <div class="rounded-lg border border-line-subtle bg-surface px-2 py-1">
+              <svg
+                viewBox={`0 0 ${PITCH_SVG_W} ${PITCH_SVG_H}`}
+                class="h-12 w-full overflow-visible"
+                aria-label={t("study.prosodySoloTitle")}
+              >
+                <line
+                  x1="0"
+                  y1={PITCH_SVG_H / 2}
+                  x2={PITCH_SVG_W}
+                  y2={PITCH_SVG_H / 2}
+                  stroke="currentColor"
+                  stroke-dasharray="3 3"
+                  class="text-line"
+                  stroke-width="1"
+                />
+                <path
+                  d={soloPath}
+                  fill="none"
+                  stroke="currentColor"
+                  class="text-teal"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+          {/if}
+        </div>
+      {/if}
 
       <!-- Speech-to-Text Pronunciation Diff -->
       {#if activeTake.diff}
