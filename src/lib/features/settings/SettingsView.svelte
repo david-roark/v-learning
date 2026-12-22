@@ -184,7 +184,7 @@
   // --- About State ---
   const REPO_URL = "https://github.com/david-roark/v-learning";
   const LICENSE_URL = "https://github.com/david-roark/v-learning/blob/main/LICENSE";
-  let appVersion = $state("0.3.0");
+  let appVersion = $state("0.4.0");
   let checkingUpdate = $state(false);
   let updateResult = $state<AppUpdateInfo | null>(null);
 
